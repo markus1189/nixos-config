@@ -7,6 +7,12 @@
 { lib, pkgs, osConfig, ... }:
 
 {
+  imports = [
+    ../nixos-shared/home-manager/claude-remote-control
+    ../nixos-shared/home-manager/scheduled-agents
+    ../nixos-shared/home-manager/claude-login-check
+  ];
+
   # Today's calendar of each Google account into DD-<host>/autogen-calendar-<account>.md,
   # ahead of warm-start (02:30) and refreshed as meetings change. A unit per account, so
   # one expired login does not stop the other.
