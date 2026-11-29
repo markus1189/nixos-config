@@ -24,7 +24,7 @@ show its body.
 
 The user pastes a basket screenshot. Per table row compare item, quantity and
 any size/colour from the note; flag missing and extra items. Sum line prices
-(unit price × quantity) and have the user confirm the total.
+(unit price × quantity) and show step 3's dry-run for that sum in the same reply.
 
 ## 3. Book in Splid
 
@@ -38,7 +38,7 @@ Default: Markus paid, for Heike. Both owing 50/50 is rare; only on request.
 ./scripts/splid.py --title "…" --amount 63.94 --payer markus --for heike --dry-run
 ```
 
-Show the dry-run, then run without `--dry-run` only after explicit yes: the
+Run without `--dry-run` only after an explicit yes to the dry-run as shown: the
 entry is immediately visible to Heike.
 
 For 50/50 pass `--for heike markus`.
