@@ -86,36 +86,30 @@ let
       # Sunday's slot belongs to warm-start-weekly.
       schedule = "Mon..Sat *-*-* 02:30";
       prompt = ''
-        You work based on what happened in ~/Stuff (start at llms.txt;
-        any host) since your last report
-        (scheduled-agent-warm-start-report.md or
-        scheduled-agent-warm-start-weekly-report.md, whichever is
-        newer, in earlier day dirs; if none, the last 3 days). Older material only to follow a thread
-        that is still open. Don't repeat items from earlier reports
-        unless you have something new.
+        Make my next days easier. I read your report for three minutes
+        in the morning.
 
-        Pick a few things you judge most worth my morning, ranked;
-        fewer is fine only if the rest is noise.
-
-        Do the legwork now, e.g. web research, filling gaps in notes,
-        reviewing new code for high-value improvements (logic,
-        performance, bugs), tying up loose ends or flagging them,
-        connecting dots, etc.
-
-        Read-only everywhere except today's dir
-        ($(stuff-today --default)),
-        where you may write drafts, scripts and diffs.
-
-        Never send anything that reaches other people: mail, comments,
-        PRs, issues, posts, etc.
-
-        Every item ends in a result, an artifact plus the exact
-        command to apply it, or "dropped: tried X, failed because
-        Y". No "we could look into X".
-
-        Friction/tooling fixes cost context and maintenance: propose
-        one only if it recurred, you verified it against the real
-        case, and state its cost vs expected benefit.
+        - Look ahead first: dates, deadlines, meetings in the next 7
+          days (notes, meeting records, autogen-calendar-*.md).
+        - What happened in ~/Stuff (start at llms.txt; any host) since
+          your last report (scheduled-agent-warm-start-report.md or
+          scheduled-agent-warm-start-weekly-report.md, whichever is
+          newer, in earlier day dirs; if none, the last 3 days) is
+          input, not the agenda.
+        - Do the two or three things that move those most, and finish
+          them: drafts ready to send, diffs ready to apply, tools tested.
+        - One opinion: something I'm likely getting wrong, with evidence.
+        - One line on what you skipped and why.
+        - You see this machine, the web and ~/Stuff only. A deliverable
+          I owe may be done elsewhere: build it only if a file newer than
+          the assignment shows it's still open; else ask in one line.
+          Questions never replace work.
+        - Every item ends in a file plus the command to use it, or
+          "dropped: tried X, failed because Y". Write only to today's
+          dir ($(stuff-today --default)); send nothing to anyone.
+        - Friction/tooling fixes cost context and maintenance: propose
+          one only if it recurred, you verified it against the real
+          case, and state its cost vs expected benefit.
       '';
     }
     {
@@ -129,6 +123,11 @@ let
         (scheduled-agent-warm-start-weekly-report.md in earlier day
         dirs; if none, the last 7 days). No daily ran this morning, so
         you also cover what happened since the newest daily report.
+
+        You see this machine, the web and ~/Stuff only. A deliverable
+        I owe may be done elsewhere: build it only if a file newer than
+        the assignment shows it's still open; else ask in one line.
+        Questions never replace work.
 
         Read files, not headings: threads span day dirs and old
         checkboxes go stale, so a thread's state is what its newest
