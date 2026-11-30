@@ -6,8 +6,8 @@ disable-model-invocation: true
 
 # heike-amazon
 
-Both scripts read `/run/agenix/splid.env` (mail filter, Splid IDs and Parse
-headers). Invoke them by absolute path, resolved against this SKILL.md's directory.
+`./scripts/fetch.py` reads `/run/agenix/splid.env` (mail filter). Invoke it by
+absolute path, resolved against this SKILL.md's directory.
 
 ## 1. List the links
 
@@ -28,20 +28,15 @@ any size/colour from the note; flag missing and extra items. Sum line prices
 
 ## 3. Book in Splid
 
+Group: `SPLID_GROUP_ID` in `/run/agenix/splid.env`.
+
 Title: `Amazon (<short item list>)`, a few German words per item with `2×` for
 quantities, so the entry is recognisable later, e.g.
 `Amazon (Herbstdeko, Hausschuhe, 2× Kalender, Holzringe, Sticker)`.
 
-Default: Markus paid, for Heike. Both owing 50/50 is rare; only on request.
-
-```bash
-./scripts/splid.py --title "…" --amount 63.94 --payer markus --for heike --dry-run
-```
-
-Run without `--dry-run` only after an explicit yes to the dry-run as shown: the
-entry is immediately visible to Heike.
-
-For 50/50 pass `--for heike markus`.
+- Default: Markus paid, for Heike. 50/50 only on request.
+- Refund of such a purchase: Heike paid, for Markus, title
+  `Amazon Erstattung (<items>)`.
 
 ## 4. Remind
 
