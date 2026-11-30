@@ -1586,6 +1586,14 @@ rec {
     builtins.replaceStrings [ ''"@gws@"'' ] [ ''"${gws}/bin/gws"'' ] (builtins.readFile ./calendar-today.py)
   );
 
+  # Hourly by the host-health user timer (../../home-manager/stuff); the suite is
+  # checks.host-health.
+  hostHealth = writers.writePython3Bin "host-health" { } (
+    builtins.replaceStrings [ ''"@systemd@"'' ] [ ''"${systemd}/bin"'' ] (
+      builtins.readFile ./host-health.py
+    )
+  );
+
   # Kagi search from the shell. Session link first (covered by the subscription), the paid
   # API as fallback; credentials from /run/agenix/kagi-{session,api-key} or env. Tests and
   # notes: ~/Stuff/2026-10/03-p1g8/kagi-search/. No shebang in the .py: the writer adds one.

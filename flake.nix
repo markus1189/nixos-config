@@ -298,6 +298,18 @@
                 touch $out
               '';
 
+          # render() over canned collector output; nothing touches the host.
+          host-health =
+            pkgs.runCommand "host-health-test"
+              {
+                nativeBuildInputs = [ (pkgs.python3.withPackages (ps: [ ps.pytest ])) ];
+              }
+              ''
+                HOST_HEALTH=${./nixos-shared/packages/scripts/host-health.py} \
+                  pytest -q -p no:cacheprovider ${./nixos-shared/packages/scripts/host-health-test.py}
+                touch $out
+              '';
+
           xmonad-config =
             let
               ghc = pkgs.haskellPackages.ghcWithPackages (ps: [

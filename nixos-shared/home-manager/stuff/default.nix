@@ -99,6 +99,28 @@
     Install.WantedBy = [ "timers.target" ];
   };
 
+  # Failed units, overdue timers, autoUpgrade, disk, memory and a 24h journal
+  # error summary into DD-<host>/autogen-host-health.md; each day's last
+  # write stays as that day's snapshot, its Facts block keyed for trends.
+  systemd.user.services.host-health = {
+    Unit.Description = "Snapshot host health into ~/Stuff";
+    Service = {
+      Type = "oneshot";
+      ExecStartPre = "${pkgs.myScripts.stuffToday}/bin/stuff-today --default";
+      ExecStart = "${pkgs.myScripts.hostHealth}/bin/host-health --write --host ${osConfig.my.hostTag}";
+    };
+  };
+
+  systemd.user.timers.host-health = {
+    Unit.Description = "Hourly host health snapshot";
+    Timer = {
+      OnCalendar = "hourly";
+      OnStartupSec = "0";
+      Persistent = true;
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
+
   systemd.user.timers.friction-digest = {
     Unit.Description = "Hourly Friction digest";
     Timer = {
