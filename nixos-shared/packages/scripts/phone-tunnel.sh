@@ -16,7 +16,7 @@ usage() {
 Usage: phone-tunnel start [LIMIT]   open the tunnel; closes itself after LIMIT (default $default_limit, timeout(1) syntax)
        phone-tunnel stop            close it now
        phone-tunnel status
-       phone-tunnel wait            block until it is closed, then print why
+       phone-tunnel wait            block until it is closed, then print why and what the phone session did (sudo, gpg)
        phone-tunnel alias           print the alias the phone's ssh config needs
        phone-tunnel termux-config   print a block to paste into Termux: pinned host keys + ssh config
 EOF
@@ -95,6 +95,70 @@ watch_session() {
   kill "$ssh_pid"
 }
 
+gpg_cached() {
+  gpg-connect-agent 'keyinfo --list' /bye 2>/dev/null |
+    grep -oP '^S KEYINFO \K\S+(?= \S+ \S+ \S+ 1 )' | sort || true
+}
+
+# The Accepted line has no _SYSTEMD_SESSION yet (logind registers the session
+# after it). The lines ending the session have it: by port on Disconnected /
+# Connection closed (38 of 39 on p1 since 2026-10-15), else by the accepting
+# pid on pam's "session closed".
+phone_session() {
+  local log peer pid
+  log=$(journalctl SYSLOG_IDENTIFIER=sshd-session --since "@$1" -o json \
+    --output-fields=MESSAGE,_PID,_SYSTEMD_SESSION)
+  peer=$(grep -m1 -oP 'Accepted publickey for \S+ from ::1 port \K\d+' <<<"$log") || return 1
+  pid=$(grep -m1 -P "Accepted publickey for \\S+ from ::1 port $peer\\b" <<<"$log" |
+    grep -oP '"_PID":"\K\d+')
+  grep -P "port $peer\\b|\"_PID\":\"$pid\"" <<<"$log" |
+    grep -m1 -oP '"_SYSTEMD_SESSION":"\K\d+' || true
+}
+
+# By login session, not by time: a sudo at the desk while the tunnel is open
+# belongs to another session. A sudo typed into a desk tmux pane attached from
+# the phone does too, and is not counted.
+report_sudo() {
+  local since=$1 log ok failed times n sid=
+  for _ in 1 2 3 4 5; do
+    sid=$(phone_session "$since") || {
+      echo "sudo: none (no phone login)"
+      return 0
+    }
+    [[ $sid ]] && break
+    sleep 1
+  done
+  if [[ ! $sid ]]; then
+    echo "sudo: unknown (phone session not closed in the journal)"
+    return 0
+  fi
+  log=$(journalctl SYSLOG_IDENTIFIER=sudo "_SYSTEMD_SESSION=$sid" --since "@$since" -o short-iso |
+    grep -F ' ; COMMAND=' || true)
+  failed=$(grep -cE 'incorrect password attempt|NOT in sudoers|command not allowed' <<<"$log" || true)
+  ok=$(grep -vE 'incorrect password attempt|NOT in sudoers|command not allowed' <<<"$log" || true)
+  if [[ ! $ok ]]; then
+    echo "sudo: none"
+  else
+    times=$(grep -oP '^\S+T\K[0-9:]{8}' <<<"$ok" | paste -sd,)
+    n=$(wc -l <<<"$ok")
+    if ((n == 1)); then echo "sudo: 1 command ($times)"; else echo "sudo: $n commands (${times//,/, })"; fi
+  fi
+  if ((failed > 0)); then echo "sudo: $failed rejected"; fi
+}
+
+# Counts every key cached since start, also one unlocked at the desk meanwhile:
+# gpg-agent does not say who unlocked.
+report_gpg() {
+  [[ -e $state/gpg-before ]] || return 0
+  local new
+  new=$(comm -13 "$state/gpg-before" <(gpg_cached) | wc -l)
+  case $new in
+  0) echo "gpg: no change" ;;
+  1) echo "gpg: 1 key newly cached" ;;
+  *) echo "gpg: $new keys newly cached" ;;
+  esac
+}
+
 run() {
   local limit=$1 rc=0 pid watcher
   rm -f "$state/reason"
@@ -135,6 +199,7 @@ start() {
   a=$(tunnel_alias)
   : >"$log"
   printf '%s %s\n' "$(date +%s)" "$limit" >"$state/opened"
+  gpg_cached >"$state/gpg-before"
   tmux kill-session -t "=$session" 2>/dev/null || true
   tmux new-session -d -s "$session" "$(printf '%q ' "$0" _run "$limit")" \; \
     set-option -w -t "=$session:" remain-on-exit off
@@ -180,6 +245,11 @@ status() {
 wait_closed() {
   while is_open; do sleep 2; done
   echo "closed: $(cat "$state/reason" 2>/dev/null || echo unknown)"
+  [[ -r $state/opened ]] || return 0
+  local opened
+  read -r opened _ <"$state/opened"
+  report_sudo "$opened"
+  report_gpg
 }
 
 case "${1:-}" in

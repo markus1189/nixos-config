@@ -27,10 +27,12 @@ SSH runs from Termux straight to this host's sshd. Background and evidence:
    and sends a Telegram notice. Tell the user it is open and until when.
 2. Run `phone-tunnel wait` in the background. The tunnel closes itself when the first session
    through it ends (the phone's shortcut exits ssh), at the limit, or on `phone-tunnel stop`;
-   `wait` then prints `closed: <reason>`. Report that line; don't ask the user to say "done".
-3. If gpg was the point, check the cache:
-   `gpg-connect-agent 'keyinfo --list' /bye | awk '$7=="1"'`. Closing keeps it (gpg-agent's
-   TTLs expire it). Say once, in that report, that desktop pinentry needs
+   `wait` then prints `closed: <reason>`, a `sudo:` line (commands run in the phone's login
+   session) and a `gpg:` line (keys cached since `start`). Report the three as they are; don't
+   ask the user to say "done".
+3. `sudo: none` or `gpg: no change` is not a failure.
+   Closing keeps a cached key (gpg-agent's TTLs expire it). Only when `gpg:` shows a newly
+   cached key, say once, in that report, that desktop pinentry needs
    `gpg-connect-agent updatestartuptty /bye` there; never repeat it.
 
 Without the shortcut, the user runs in the Termux shell, then exits:
