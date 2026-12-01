@@ -15,6 +15,7 @@
     (pkgs.python3.withPackages (
       ps: with ps; [
         beautifulsoup4
+        defusedxml
         httpx
         lxml
         lz4
