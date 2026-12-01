@@ -1222,7 +1222,14 @@ string). It returns t if a new completion is found, nil otherwise."
    ("M-t" . dirvish-layout-toggle)
    ("M-e" . dirvish-emerge-menu)     ; replaces dired-filter's filter stacks
    ("M-s" . dirvish-setup-menu)
-   ("M-j" . dirvish-fd-switches-menu)))
+   ("M-j" . dirvish-fd-switches-menu))
+  :config
+  ;; dirvish caches preview text by filename for the whole session without an
+  ;; mtime check, and `g' does not clear it (dirvish-clean-cache is image-only),
+  ;; so a rewritten file kept previewing its first-seen content.
+  (define-advice dirvish--preview-file-maybe-truncate
+      (:before (dv file _size) no-stale-text)
+    (remhash file (dv-preview-hash dv))))
 
 (use-package dockerfile-mode
   :ensure t)
