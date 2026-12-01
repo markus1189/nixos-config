@@ -107,9 +107,11 @@ let
         - Every item ends in a file plus the command to use it, or
           "dropped: tried X, failed because Y". Write only to today's
           dir ($(stuff-today --default)); send nothing to anyone.
-        - Friction/tooling fixes cost context and maintenance: propose
-          one only if it recurred, you verified it against the real
-          case, and state its cost vs expected benefit.
+        - Friction/tooling fixes cost context and maintenance. Evidence
+          for "recurred" is autogen-friction-digest.md (every host's
+          DD-<host> dir, since your last report). Propose one only if it
+          recurred there, you verified it against the real case, and
+          state its cost vs expected benefit.
       '';
     }
     {
