@@ -133,6 +133,12 @@ let
           the day dirs on all hosts (start at llms.txt): autogen/ (sessions,
           host health), the other jobs' reports in p1's scheduled/, and my
           own files. This is input, not the agenda.
+        - nixos-config: `git fetch` in ~/repos/nixos-config, then
+          summarize origin/master's commits since your last report,
+          grouped by scope. Act where it pays: review them for bugs or
+          regressions, check a change does what its message says, and
+          pick up any loose end (TODO, half-done change, a doc not
+          updated with it). Findings as diffs; never commit or push.
         - Looking ahead: dates, deadlines, meetings in the next 7
           days (notes, meeting records, autogen/autogen-calendar-*.md).
         - Do the the things that move things the most, and finish
