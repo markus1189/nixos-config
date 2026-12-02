@@ -217,7 +217,7 @@ frictionListsWith precheck t
     slice ((hpos, h), (_, l))
       | isFriction h = do
           (start, _) <- hpos >>= parseDataPos
-          (_, end) <- l ^? _BulletList . _last . _head >>= posOf >>= parseDataPos
+          (_, end) <- l ^? (_BulletList `failing` _OrderedList . _2) . _last . _head >>= posOf >>= parseDataPos
           pure (T.stripEnd (T.unlines (take (end - start + 1) (drop (start - 1) ls))))
       | otherwise = Nothing
 

@@ -56,6 +56,9 @@ units =
           @?= ["**Friction**\n- `a.md`: one\n  continued\n- two"]
     , testCase "header form at end of text" $
         frictionLists "x\n\n### Friction\n\n- three\n" @?= ["### Friction\n\n- three"]
+    , testCase "numbered list (regression: OrderedList was dropped)" $
+        frictionLists "### Friction\n1. \x1F7E1 **a** `x`\n   - sub\n2. b\n\nafter\n"
+          @?= ["### Friction\n1. \x1F7E1 **a** `x`\n   - sub\n2. b"]
     , testCase "inline mention (the rule text itself) is ignored" $
         frictionLists "End with a **Friction** list after any TL;DR.\n- not an item\n" @?= []
     , testCase "heading not followed by a list" $
