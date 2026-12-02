@@ -13,7 +13,7 @@
 #
 # Packaged as myScripts.kbIndex (nixos-config); fd and treemd come from runtimeInputs.
 #
-# Usage:  kb-index            # full rebuild (≈10s for ~1000 files)
+# Usage:  kb-index            # full rebuild (≈4s for ~2600 files on 16 cores)
 
 ROOT="${KB_ROOT:-$HOME/Stuff}"
 
@@ -27,7 +27,7 @@ EXCLUDES=(-E .git -E node_modules -E .kb -E INDEX.md)
 
 # --- Deterministic freshness stamp: newest mtime across all indexed files ----------
 newest_epoch() {
-  fd -e md . "${EXCLUDES[@]}" -x stat -c '%Y' {} 2>/dev/null | awk 'NR==1||$1>m{m=$1} END{print m}'
+  fd -e md . "${EXCLUDES[@]}" -X stat -c '%Y' 2>/dev/null | awk 'NR==1||$1>m{m=$1} END{print m}'
 }
 EPOCH="$(newest_epoch)"
 EPOCH="${EPOCH:-0}"
@@ -39,7 +39,7 @@ STAMP="$(date -u -d "@$EPOCH" +%Y-%m-%dT%H:%M:%SZ)"   # global: llms.txt only
 declare -A MTIME=()
 while IFS=$'\t' read -r e f; do
   [ -n "$f" ] && MTIME["${f#./}"]="$e"
-done < <(fd -e md . "${EXCLUDES[@]}" -x stat -c '%Y	%n' {} 2>/dev/null)
+done < <(fd -e md . "${EXCLUDES[@]}" -X stat -c '%Y	%n' 2>/dev/null)
 
 # scope_stamp < newline-separated paths -> ISO stamp of the newest one
 scope_stamp() {
@@ -58,10 +58,41 @@ TOTAL_FILES="$(printf '%s\n' "$ALL_MD" | grep -c . || true)"
 
 # --- Helpers -----------------------------------------------------------------------
 
+# Headings of every indexed file, from one treemd call each, in one producer loop.
+# Per-file `$(treemd | grep | sed)` pipelines cost ~5ms of process startup each, ~13s
+# of a 17s run at 2600 files. treemd -l reads only its first file argument, and
+# awk/regex lose its inline-markup stripping, so it stays one call per file.
+# Workers write one file each: concurrent pipe writes interleave past PIPE_BUF (4KB),
+# which long outlines exceed. Chunk order is irrelevant, the tables are keyed by file.
+HEADINGS_TMP="$(mktemp -d -t claude-code.kbindex.XXXXXX)"
+trap 'rm -rf "$HEADINGS_TMP"' EXIT
+treemd_all() {
+  local c
+  printf '%s\n' "$ALL_MD" | grep . > "$HEADINGS_TMP/all"
+  split -n "l/$(nproc)" "$HEADINGS_TMP/all" "$HEADINGS_TMP/chunk."
+  for c in "$HEADINGS_TMP"/chunk.*; do
+    while IFS= read -r f; do
+      printf '\x1e%s\n' "$f"
+      treemd -l "$f" 2>/dev/null || true
+    done < "$c" > "$c.out" &
+  done
+  wait
+  cat "$HEADINGS_TMP"/chunk.*.out
+}
+
+declare -A TITLE=() H2S=()
+cur=""
+while IFS= read -r line; do
+  case "$line" in
+    $'\x1e'*) cur="${line#?}" ;;
+    '# '*)     [ -n "${TITLE[$cur]+x}" ] || TITLE["$cur"]="${line#\# }" ;;
+    '## '*)    H2S["$cur"]+="${line#\#\# }"$'\n' ;;
+  esac
+done < <(treemd_all)
+
 # title FILE -> first level-1 heading, else humanized filename
 derive_title() {
-  local f="$1" t
-  t="$(treemd -l "$f" 2>/dev/null | grep -m1 '^# ' | sed 's/^# //' || true)"
+  local f="$1" t="${TITLE[$1]:-}"
   if [ -z "$t" ]; then
     t="$(basename "$f" .md | tr '_-' '  ')"
   fi
@@ -70,8 +101,10 @@ derive_title() {
 
 # outline FILE -> up to 6 level-2 headings as indented bullets
 derive_outline() {
-  local f="$1"
-  treemd -l "$f" 2>/dev/null | grep '^## ' | head -6 | sed 's/^## /    - /' || true
+  local h
+  [ -n "${H2S[$1]+x}" ] || return 0
+  mapfile -t -n 6 hs <<< "${H2S[$1]%$'\n'}"
+  for h in "${hs[@]}"; do printf '    - %s\n' "$h"; done
 }
 
 # recent_key FILE -> grouping dir for the recent list: dirname capped at 3 path
@@ -160,7 +193,7 @@ done
 
 # --- Per-series cross-day indexes (.kb/series/<name>.md) ----------------------------
 build_series_index() {
-  local base="$1" files f td title n
+  local base="$1" files f h title n
   local name="${base%.md}"
   files="$(printf '%s\n' "$ALL_MD" \
     | awk -F/ -v b="$base" '$NF==b && NF>=3 && $1 ~ /^[0-9]{4}-[0-9]{2}$/')"
@@ -171,11 +204,12 @@ build_series_index() {
     printf '> Data current through %s · %s occurrences, oldest first. Full `##` headings per day.\n' "$(printf '%s\n' "$files" | scope_stamp)" "$n"
     while IFS= read -r f; do
       [ -z "$f" ] && continue
-      td="$(treemd -l "$f" 2>/dev/null || true)"   # one capture serves title + headings
-      title="$(printf '%s\n' "$td" | grep -m1 '^# ' | sed 's/^# //' || true)"
-      [ -z "$title" ] && title="${f##*/}"
+      title="${TITLE[$f]:-${f##*/}}"
       printf '\n## [%s](../../%s) — %s\n\n' "$f" "$f" "$title"
-      printf '%s\n' "$td" | grep '^## ' | sed 's/^## /- /' || true
+      if [ -n "${H2S[$f]+x}" ]; then
+        mapfile -t hs <<< "${H2S[$f]%$'\n'}"
+        for h in "${hs[@]}"; do printf -- '- %s\n' "$h"; done
+      fi
     done <<< "$files"
   } | write_if_changed ".kb/series/$name.md"
 }
