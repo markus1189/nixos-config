@@ -14,7 +14,7 @@
     pkgs.myScripts.kbRetroScan
     pkgs.myScripts.backupStuff
     # For agents navigating the tree by hand (see AGENTS.md); kb-index
-    # carries its own copies via runtimeInputs.
+    # needs neither, it pins its own fd.
     pkgs.treemd
     pkgs.fd
   ];

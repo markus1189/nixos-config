@@ -70,13 +70,13 @@ The archive indexes itself — no database, no frontmatter required.
 - **`llms.txt`** (root) — navigation preamble: month list, files touched in the last 7 days,
   links to each month's `INDEX.md`, and pointers to the tools below.
 - **`YYYY-MM/INDEX.md`** — per-month index: every doc grouped by day dir, with a title and
-  heading outline derived from `treemd`.
+  heading outline derived from cmark-gfm.
 - **`.kb/series/<name>.md`** — cross-day index for any basename that recurs in ≥5 day dirs.
 
 All three are **generated** by `kb-index` — treat them as read-only (edits get overwritten).
 
 ```
-kb-index          # rebuild llms.txt + all INDEX.md + series (≈10s; idempotent, only rewrites changed files)
+kb-index          # rebuild llms.txt + all INDEX.md + series (<1s; idempotent, only rewrites changed files)
 ```
 
 The generator is deterministic: it derives titles/outlines from headings only, and stamps
