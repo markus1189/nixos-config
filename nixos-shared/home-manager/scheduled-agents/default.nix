@@ -116,7 +116,7 @@ let
           files; send nothing to anyone.
         - Friction is triaged by another job: from the newest
           scheduled-agent-friction-triage-report.md (state its date),
-          mention only 🟢 items open 3+ days, one line each with the
+          list its open 🟢 items oldest first, one line each with the
           diff path. Triage nothing yourself.
       '';
     }
@@ -125,20 +125,21 @@ let
       # Before warm-start, but --bg returns at dispatch: warm-start reads
       # the newest report, not necessarily tonight's.
       schedule = "*-*-* 01:30";
-      preflight = "${pkgs.coreutils}/bin/env PATH=${pkgs.git}/bin ${pkgs.python3}/bin/python3 -I ${./friction-triage-preflight.py}";
+      preflight = "${pkgs.python3}/bin/python3 -I ${./friction-triage-preflight.py}";
       prompt = ''
-        Triage every friction finding in the DIGEST sections below, and
-        every open item of the PREVIOUS report. Read-only everywhere
-        except $(stuff-today --default)/scheduled/; apply nothing.
+        Triage the friction findings in yesterday's
+        ~/Stuff/YYYY-MM/DD-*/autogen/autogen-friction-digest.md files,
+        and every open 🟢 of your previous report (the newest
+        scheduled-agent-friction-triage-report.md in an earlier day
+        dir's scheduled/). Read-only everywhere except
+        $(stuff-today --default)/scheduled/.
 
         Per finding, one row:
-        - done-check: did it happen already? In the target the finding
-          names, in the REPO checkout below: git log since the digest
-          date, rg in the target, git status. Show the evidence
-          (file:line, or command + output). Target in a REPO marked
-          missing, or not on this host: "unchecked: <why>". A REPO
-          whose HEAD date is older than the digest can't show "not
-          done": say "unchecked: checkout from <date>".
+        - done-check: did it happen already? Find the target the finding
+          names on this host, no fetch: git log since the digest date,
+          rg in the target, git status. Show the evidence (file:line, or
+          command + output), and say how fresh the checkout you checked
+          against is. Target not on this host: "unchecked: <why>".
         - verdict:
           🟢 a bug; a script fix for a recurring workflow; an existing
              line that misleads
@@ -148,8 +149,9 @@ let
           (every session loads it): prefer a script, a skill, or
           editing an existing line. No target named: 🟡 "no target".
         - 🟢 not done: a ready diff in scheduled/, path in the row.
+          Unchecked 🟢: own list, not in OPEN, no diff.
 
-        Carry every open 🟢 of the PREVIOUS report as "open since
+        Carry every open 🟢 of the previous report as "open since
         <digest date>"; recheck it and close it once the done-check
         holds. Merge findings that describe the same fix.
 
