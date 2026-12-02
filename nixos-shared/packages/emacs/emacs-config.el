@@ -1815,6 +1815,25 @@ Only a window that such a link created is reused, never one you set up."
   ;; after lazily loading the package.
   :config
 
+  ;; Previewing into a dirvish window, or previewing a dirvish dired buffer,
+  ;; fires `dirvish-winbuf-change-h', which rebuilds the layout in new
+  ;; windows: candidates pile up as splits, and the final switch lands in a
+  ;; window that consult's restore then replaces with the old buffer.
+  (defun mh/consult--buffer-state-no-dired ()
+    (let ((state (consult--buffer-state))
+          (from-dirvish (and (fboundp 'dirvish-curr) (dirvish-curr) t)))
+      (lambda (action cand)
+        (funcall state action
+                 (if (and (eq action 'preview) cand
+                          (or from-dirvish
+                              (let ((b (get-buffer cand)))
+                                (and b (provided-mode-derived-p
+                                        (buffer-local-value 'major-mode b)
+                                        'dired-mode)))))
+                     nil cand)))))
+  (setq consult-source-buffer
+        (plist-put consult-source-buffer :state #'mh/consult--buffer-state-no-dired))
+
   ;; fasd's frecency database as a `consult-buffer' source, narrowed with `d'.
   ;; recentf only ever sees files opened from inside Emacs and never records
   ;; directories, so this is what puts shell-visited paths back under `s-;'.
