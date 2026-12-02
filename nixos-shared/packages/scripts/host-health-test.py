@@ -92,3 +92,4 @@ def test_write_needs_day_dir_and_skips_unchanged(tmp_path):
     (tmp_path / f"{d:%Y-%m}" / f"{d:%d}-h").mkdir(parents=True)
     assert hh.write(tmp_path, "h", "x") == "written"
     assert hh.write(tmp_path, "h", "x") == "unchanged"
+    assert (tmp_path / f"{d:%Y-%m}" / f"{d:%d}-h" / "autogen" / hh.FILE_NAME).read_text() == "x"

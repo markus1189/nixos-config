@@ -60,7 +60,7 @@
   };
 
   # Verbatim Friction lists from this host's Claude Code transcripts into
-  # today's and yesterday's DD-<host>/autogen-friction-digest.md, rewritten only on change.
+  # today's and yesterday's DD-<host>/autogen/autogen-friction-digest.md, rewritten only on change.
   systemd.user.services.friction-digest = {
     Unit = {
       Description = "Collect Claude Code Friction lists into ~/Stuff";
@@ -75,7 +75,7 @@
     };
   };
 
-  # One card per Claude Code session into DD-<host>/autogen-session-digest.md: today,
+  # One card per Claude Code session into DD-<host>/autogen/autogen-session-digest.md: today,
   # yesterday, and the start day of every session resumed since, rewritten only on change.
   systemd.user.services.session-digest = {
     Unit = {
@@ -100,7 +100,7 @@
   };
 
   # Failed units, overdue timers, autoUpgrade, disk, memory and a 24h journal
-  # error summary into DD-<host>/autogen-host-health.md; each day's last
+  # error summary into DD-<host>/autogen/autogen-host-health.md; each day's last
   # write stays as that day's snapshot, its Facts block keyed for trends.
   systemd.user.services.host-health = {
     Unit.Description = "Snapshot host health into ~/Stuff";

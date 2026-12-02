@@ -35,7 +35,7 @@ let
       '' + ''
 
         Also write your final answer to
-        $(stuff-today --default)/${prefix}${name}-report.md.
+        $(stuff-today --default)/scheduled/${prefix}${name}-report.md.
       '';
     in
     {
@@ -57,6 +57,11 @@ let
                 exec ${claude} ${flags} "''${prompt/@PREFLIGHT@/"$out"}"
               ''
           )}";
+          # The prompt points the agent into this dir; whether claude's Write
+          # tool creates missing parents is not something to rely on.
+          ExecStartPre = "${pkgs.writeShellScript "${prefix}${name}-dir" ''
+            ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.myScripts.stuffToday}/bin/stuff-today --default)/scheduled"
+          ''}";
           SuccessExitStatus = skipStatus;
           # claude refuses background sessions in an untrusted $HOME.
           WorkingDirectory = "%h/Stuff";
@@ -90,11 +95,12 @@ let
         in the morning.
 
         - Look ahead first: dates, deadlines, meetings in the next 7
-          days (notes, meeting records, autogen-calendar-*.md).
+          days (notes, meeting records, autogen/autogen-calendar-*.md).
         - What happened in ~/Stuff (start at llms.txt; any host) since
           your last report (scheduled-agent-warm-start-report.md or
           scheduled-agent-warm-start-weekly-report.md, whichever is
-          newer, in earlier day dirs; if none, the last 3 days) is
+          newer, in earlier day dirs' scheduled/; if none, the last 3
+          days) is
           input, not the agenda.
         - Do the two or three things that move those most, and finish
           them: drafts ready to send, diffs ready to apply, tools tested.
@@ -105,11 +111,12 @@ let
           the assignment shows it's still open; else ask in one line.
           Questions never replace work.
         - Every item ends in a file plus the command to use it, or
-          "dropped: tried X, failed because Y". Write only to today's
-          dir ($(stuff-today --default)); send nothing to anyone.
+          "dropped: tried X, failed because Y". Write only to
+          $(stuff-today --default)/scheduled/, never next to my own
+          files; send nothing to anyone.
         - Friction/tooling fixes cost context and maintenance. Evidence
-          for "recurred" is autogen-friction-digest.md (every host's
-          DD-<host> dir, since your last report). Propose one only if it
+          for "recurred" is autogen/autogen-friction-digest.md (every
+          host's DD-<host> dir, since your last report). Propose one only if it
           recurred there, you verified it against the real case, and
           state its cost vs expected benefit.
       '';
@@ -121,9 +128,10 @@ let
       prompt = ''
         You are the weekly pass over ~/Stuff (start at llms.txt; any
         host). Inputs: the daily scheduled-agent-warm-start-report.md
-        files and everything else in ~/Stuff since your last report
+        files (in each day dir's scheduled/) and everything else in
+        ~/Stuff since your last report
         (scheduled-agent-warm-start-weekly-report.md in earlier day
-        dirs; if none, the last 7 days). No daily ran this morning, so
+        dirs' scheduled/; if none, the last 7 days). No daily ran this morning, so
         you also cover what happened since the newest daily report.
 
         You see this machine, the web and ~/Stuff only. A deliverable
@@ -158,8 +166,8 @@ let
            against earlier reports. What, why, first concrete step,
            rough cost. Skip it if nothing clears that bar.
 
-        Read-only everywhere except today's dir
-        ($(stuff-today --default)),
+        Read-only everywhere except
+        $(stuff-today --default)/scheduled/,
         where you may write drafts, scripts and diffs.
 
         Never send anything that reaches other people: mail, comments,

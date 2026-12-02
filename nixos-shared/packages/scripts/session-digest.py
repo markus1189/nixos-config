@@ -1,9 +1,9 @@
 """Daily digest of this host's Claude Code sessions, from the transcripts.
 
 session-digest --write --host TAG
-    (over)write ~/Stuff/YYYY-MM/DD-TAG/autogen-session-digest.md for today,
-    yesterday and the start day of every session changed since yesterday,
-    each only if its content changed
+    (over)write ~/Stuff/YYYY-MM/DD-TAG/autogen/autogen-session-digest.md
+    for today, yesterday and the start day of every session changed since
+    yesterday, each only if its content changed
 session-digest [--date D | --days N]
     print one day (default today) or the last N days
 """
@@ -869,7 +869,7 @@ def write_day(stuff, host, d, sessions):
     day_dir = stuff / f"{d:%Y-%m}" / f"{d:%d}-{host}"
     if not day_dir.is_dir():
         return "no dir"
-    target = day_dir / FILE_NAME
+    target = day_dir / "autogen" / FILE_NAME
     if not sessions:
         if target.exists():
             target.unlink()
@@ -882,6 +882,7 @@ def write_day(stuff, host, d, sessions):
     )
     if target.exists() and target.read_text() == text:
         return "unchanged"
+    target.parent.mkdir(exist_ok=True)
     tmp = target.with_name(f".{FILE_NAME}.tmp")
     tmp.write_text(text)
     tmp.replace(target)

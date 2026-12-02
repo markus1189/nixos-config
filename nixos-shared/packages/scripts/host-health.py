@@ -1,8 +1,8 @@
 """Health snapshot of this host for agents: what is broken, plus stable facts.
 
 host-health --write --host TAG
-    (over)write ~/Stuff/YYYY-MM/DD-TAG/autogen-host-health.md, only if its
-    content changed; yesterday's file stays as that day's last snapshot
+    (over)write ~/Stuff/YYYY-MM/DD-TAG/autogen/autogen-host-health.md, only
+    if its content changed; yesterday's file stays as that day's last snapshot
 host-health
     print the snapshot
 
@@ -322,9 +322,10 @@ def write(stuff, host, text):
     day_dir = stuff / f"{d:%Y-%m}" / f"{d:%d}-{host}"
     if not day_dir.is_dir():
         return "no dir"
-    target = day_dir / FILE_NAME
+    target = day_dir / "autogen" / FILE_NAME
     if target.exists() and target.read_text() == text:
         return "unchanged"
+    target.parent.mkdir(exist_ok=True)
     tmp = target.with_name(f".{FILE_NAME}.tmp")
     tmp.write_text(text)
     tmp.replace(target)

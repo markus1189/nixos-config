@@ -4,8 +4,8 @@ calendar-today --account NAME [--date D]
     print one day (default today) of the account whose gws login is
     /run/agenix/gcal-NAME.json
 calendar-today --account NAME --write --host TAG
-    (over)write ~/Stuff/YYYY-MM/DD-TAG/autogen-calendar-NAME.md for today,
-    only if its content changed
+    (over)write ~/Stuff/YYYY-MM/DD-TAG/autogen/autogen-calendar-NAME.md
+    for today, only if its content changed
 """
 
 import argparse
@@ -203,9 +203,10 @@ def write(stuff, host, day, text, name):
     day_dir = stuff / f"{day:%Y-%m}" / f"{day:%d}-{host}"
     if not day_dir.is_dir():
         return "no dir"
-    target = day_dir / name
+    target = day_dir / "autogen" / name
     if target.exists() and target.read_text() == text:
         return "unchanged"
+    target.parent.mkdir(exist_ok=True)
     tmp = target.with_name(f".{name}.tmp")
     tmp.write_text(text)
     tmp.replace(target)
@@ -250,7 +251,7 @@ def main(argv=None):
         )
         if a.write:
             day_dir = a.stuff / f"{a.date:%Y-%m}" / f"{a.date:%d}-{a.host}"
-            if not (day_dir / name).exists():
+            if not (day_dir / "autogen" / name).exists():
                 write(a.stuff, a.host, a.date, text, name)
         print(f"calendar-today: {e}", file=sys.stderr)
         sys.exit(1)

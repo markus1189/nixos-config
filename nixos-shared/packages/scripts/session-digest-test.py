@@ -420,12 +420,12 @@ def test_write_day_only_on_change_and_never_creates_day_dirs(tmp_path):
     assert sd.write_day(stuff, "h", d, sessions) == "written"
     assert sd.write_day(stuff, "h", d, sessions) == "unchanged"
     assert (
-        (day_dir / sd.FILE_NAME)
+        (day_dir / "autogen" / sd.FILE_NAME)
         .read_text()
         .startswith(f"# Claude Code sessions {d:%Y-%m-%d}")
     )
     assert sd.write_day(stuff, "h", d, []) == "removed"
-    assert not (day_dir / sd.FILE_NAME).exists()
+    assert not (day_dir / "autogen" / sd.FILE_NAME).exists()
     assert sd.write_day(stuff, "h", d, []) == "empty"
 
 

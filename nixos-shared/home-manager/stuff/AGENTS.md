@@ -13,6 +13,8 @@ Change it there and rebuild; an edit here cannot stick.
   YYYY-MM/          ← month dirs, created automatically
     DD-name/         ← topic dirs made by hand (e.g. 17-some-project-or-topic/)
     DD-<host>/       ← default dir per machine (27-p1g8/, 27-p1/, 27-nuc/), created automatically
+      autogen/       ← timer-written digests (sessions, friction, host health, calendar); read-only
+      scheduled/     ← scheduled agents' reports and proposals (drafts, diffs), only they write here
     DD-scratch/      ← the same, before 2026-09-27 (one machine, no host in the name)
   weeks/
     YYYY-Www/        ← ISO week dirs (2026-W41/), created automatically once the week is over; `stuff-week` prints the latest

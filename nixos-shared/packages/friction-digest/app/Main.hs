@@ -11,7 +11,7 @@ import qualified Data.Text.Encoding as TE
 import Data.Time
 import FrictionDigest
 import Options.Applicative
-import System.Directory (doesDirectoryExist, getHomeDirectory, getModificationTime, removeFile, renameFile)
+import System.Directory (createDirectoryIfMissing, doesDirectoryExist, getHomeDirectory, getModificationTime, removeFile, renameFile)
 import System.FilePath (takeBaseName, (</>))
 import System.IO (hClose, hPutStrLn, openBinaryTempFile, stderr)
 import System.IO.Error (isDoesNotExistError)
@@ -30,7 +30,7 @@ opts =
     parseDay s = maybe (Left ("not a YYYY-MM-DD date: " <> s)) Right (parseTimeM False defaultTimeLocale "%F" s)
     printMode = PrintDay <$> optional (dateOpt "print this day's digest (default: yesterday)")
     writeMode =
-      flag' WriteDays (long "write" <> help "(over)write ~/Stuff/YYYY-MM/DD-<host>/autogen-friction-digest.md")
+      flag' WriteDays (long "write" <> help "(over)write ~/Stuff/YYYY-MM/DD-<host>/autogen/autogen-friction-digest.md")
         <*> many (dateOpt "with --write: these days instead of yesterday and today (repeatable)")
     hostOpt = T.pack <$> strOption (long "host" <> metavar "TAG" <> help "host tag in DD-<host> (config.my.hostTag)")
 
@@ -68,7 +68,7 @@ loadSince tz home d = do
 writeDay :: FilePath -> Text -> Day -> [Session] -> IO ()
 writeDay home host d ss = do
   let dir = home </> "Stuff" </> formatTime defaultTimeLocale "%Y-%m" d </> formatTime defaultTimeLocale "%d-" d <> T.unpack host
-      out = dir </> "autogen-friction-digest.md"
+      out = dir </> "autogen" </> "autogen-friction-digest.md"
       new = render (T.pack home) d host ss
   dirExists <- doesDirectoryExist dir
   old <- (Just . TE.decodeUtf8Lenient <$> BS.readFile out) `catch` \e -> if isDoesNotExistError e then pure Nothing else throwIO e
@@ -79,7 +79,8 @@ writeDay home host d ss = do
     Write -> do
       -- Temp file in the same dir, then rename: Syncthing never sees half a digest.
       -- Unique name: a manual run racing the timer must not share one temp file.
-      (tmp, h) <- openBinaryTempFile dir "autogen-friction-digest.tmp"
+      createDirectoryIfMissing False (dir </> "autogen")
+      (tmp, h) <- openBinaryTempFile (dir </> "autogen") "autogen-friction-digest.tmp"
       (BS.hPut h (TE.encodeUtf8 new) >> hClose h >> renameFile tmp out)
         `onException` (hClose h >> removeFile tmp `catch` \(_ :: IOError) -> pure ())
       putStrLn ("wrote " <> out)
