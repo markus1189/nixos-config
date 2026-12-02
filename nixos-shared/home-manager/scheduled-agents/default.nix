@@ -124,18 +124,18 @@ let
       # Sunday's slot belongs to warm-start-weekly.
       schedule = "Mon..Sat *-*-* 04:00";
       prompt = ''
-        Make my next days easier. I read your report for three minutes
+        Make my next days easier. I read your report for a few minutes
         in the morning.
 
-        - Look ahead first: dates, deadlines, meetings in the next 7
+        - Possible leads: claude code sessions, host health, etc from autogen/
+        - Looking ahead: dates, deadlines, meetings in the next 7
           days (notes, meeting records, autogen/autogen-calendar-*.md).
         - What happened in ~/Stuff (start at llms.txt; any host) since
           your last report (scheduled-agent-warm-start-report.md or
           scheduled-agent-warm-start-weekly-report.md, whichever is
           newer, in earlier day dirs' scheduled/; if none, the last 3
-          days) is
-          input, not the agenda.
-        - Do the two or three things that move those most, and finish
+          days) is input, not the agenda.
+        - Do the the things that move things the most, and finish
           them: drafts ready to send, diffs ready to apply, tools tested.
         - One opinion: something I'm likely getting wrong, with evidence.
         - One line on what you skipped and why.
