@@ -981,6 +981,12 @@ in
       # Profiles are per-host (different panels + connector enumeration):
       # p1/home.nix and p1g8/home.nix, merged in via
       # home-manager.users.*.imports in each configuration.nix.
+      # stalonetray computes its corner once at start (laptop/laptop.nix
+      # sessionCommands); restart it after every switch (Super+F1/F2).
+      hooks.postswitch.restart-stalonetray = ''
+        ${pkgs.procps}/bin/pkill -x stalonetray || true
+        ${pkgs.util-linux}/bin/setsid -f ${pkgs.stalonetray}/bin/stalonetray --geometry "1x1+$(${pkgs.xrandr}/bin/xrandr | ${pkgs.gawk}/bin/awk '/ primary /{split($4,g,/[x+]/); print g[1]+g[3]-17 "+" g[2]+g[4]-17; exit}')" --grow-gravity E --icon-size 16 --slot-size 17 --window-type dock --window-strut bottom --skip-taskbar --sticky --transparent >/dev/null 2>&1
+      '';
     };
 
     rofi = {
