@@ -28,6 +28,33 @@ let
         permission-mode = permissionMode;
         allowedTools = if tools == [ ] then null else lib.concatStringsSep "," tools;
       };
+      # A hung nightly upgrade (auto-upgrade.nix, 00:30) would activate under
+      # a running agent. Skipping is announced: the night is lost otherwise
+      # without a trace.
+      # Once per day: a switch re-arms a moved timer whose new slot is already
+      # past (see the timer below), and resume/login catch up Persistent
+      # timers. The marker also counts preflight skips, which write no report;
+      # the report check covers days that predate the marker. Rerun by hand:
+      # delete the marker, then systemctl --user start.
+      marker = "\${XDG_STATE_HOME:-$HOME/.local/state}/scheduled-agents/${name}";
+      dailyGuard = ''
+        today=$(${pkgs.coreutils}/bin/date +%F)
+        if [ "$(${pkgs.coreutils}/bin/cat "${marker}" 2>/dev/null)" = "$today" ] \
+          || [ -e "$(${pkgs.myScripts.stuffToday}/bin/stuff-today --default)/scheduled/${prefix}${name}-report.md" ]; then
+          exit ${toString skipStatus}
+        fi
+      '';
+      # After the upgrade check: a night skipped for a hung upgrade may rerun.
+      markDone = ''
+        ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.coreutils}/bin/dirname "${marker}")"
+        echo "$today" > "${marker}"
+      '';
+      upgradeGuard = ''
+        if ${pkgs.systemd}/bin/systemctl is-active --quiet nixos-upgrade.service; then
+          ${telegram} "agent ${name} skipped: nixos-upgrade still running"
+          exit ${toString skipStatus}
+        fi
+      '';
       fullPrompt = prompt + lib.optionalString (preflight != null) ''
 
         Preflight output:
@@ -44,8 +71,11 @@ let
         Service = {
           Type = "oneshot";
           ExecStart = "${pkgs.writeShellScript "${prefix}${name}" (
-            if preflight == null then
-              "${claude} ${flags} ${lib.escapeShellArg fullPrompt}"
+            dailyGuard
+            + upgradeGuard
+            + markDone
+            + (if preflight == null then
+              "exec ${claude} ${flags} ${lib.escapeShellArg fullPrompt}"
             else
               ''
                 set -uo pipefail
@@ -55,7 +85,7 @@ let
                 [ "$rc" -eq 0 ] || exit ${toString skipStatus}
                 prompt=${lib.escapeShellArg fullPrompt}
                 exec ${claude} ${flags} "''${prompt/@PREFLIGHT@/"$out"}"
-              ''
+              '')
           )}";
           # The prompt points the agent into this dir; whether claude's Write
           # tool creates missing parents is not something to rely on.
@@ -89,7 +119,7 @@ let
       name = "warm-start";
       # the --bg daemon retires sessions idle for 8h
       # Sunday's slot belongs to warm-start-weekly.
-      schedule = "Mon..Sat *-*-* 02:30";
+      schedule = "Mon..Sat *-*-* 04:00";
       prompt = ''
         Make my next days easier. I read your report for three minutes
         in the morning.
@@ -122,9 +152,11 @@ let
     }
     {
       name = "friction-triage";
-      # Before warm-start, but --bg returns at dispatch: warm-start reads
-      # the newest report, not necessarily tonight's.
-      schedule = "*-*-* 01:30";
+      # The first token-using job opens the 5h usage window: nothing that
+      # calls claude goes before 02:30, everything ends by about 07:00.
+      # --bg returns at dispatch, so warm-start (04:00) gets 1.5h to find
+      # tonight's report; it reads the newest one either way.
+      schedule = "*-*-* 02:30";
       preflight = "${pkgs.python3}/bin/python3 -I ${./friction-triage-preflight.py}";
       prompt = ''
         Triage the friction findings in yesterday's
@@ -162,7 +194,7 @@ let
     }
     {
       name = "warm-start-weekly";
-      schedule = "Sun *-*-* 02:30";
+      schedule = "Sun *-*-* 04:00";
       effort = "high";
       prompt = ''
         You are the weekly pass over ~/Stuff (start at llms.txt; any
@@ -220,7 +252,7 @@ let
     }
     {
       name = "audiobook-recap";
-      schedule = "*-*-* 02:30";
+      schedule = "*-*-* 02:45";
       preflight = "${pkgs.python3}/bin/python3 -I ${./audiobook-recap-preflight.py}";
       prompt = ''
         For each RECAP line below (RECAP <book dir> <old_s> <new_s>

@@ -20,15 +20,16 @@ in
     # fires on the *first boot* rather than at `dates` -- turn this off while
     # master still describes the old disk layout.
     enable = true;
-    dates = "04:21";
+    dates = "00:30";
     flake = "github:markus1189/nixos-config#${host}";
     flags = [ "-L" ];
   };
 
-  # Before the upgrade, so the night's new generation survives it.
+  # After the upgrade (≤4 min measured), to collect the GBs of build inputs it
+  # just orphaned; before the scheduled agents (02:30) so nothing overlaps them.
   nix.gc = {
     automatic = true;
-    dates = "03:15";
+    dates = "00:45";
     options = "--delete-older-than 30d";
   };
 

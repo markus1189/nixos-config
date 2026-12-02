@@ -18,7 +18,7 @@
 # telegram notifications) after every power cut. Disposal is covered by
 # `nvme format --ses=1` at removal time instead. The box has a TPM
 # (/dev/tpm0) if this is ever revisited; note that PCR policies break on
-# bootloader/kernel updates, which here happen nightly at 04:21.
+# bootloader/kernel updates, which here happen nightly at 00:30.
 {
   disko.devices.disk.main = {
     # by-id, deliberately: four disks are attached, three of them full of
