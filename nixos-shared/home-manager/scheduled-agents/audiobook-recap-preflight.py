@@ -5,8 +5,9 @@ Prints one tab-separated line per book:
   RECAP  <book dir>  <old_s>  <new_s>  <total_s>  <epub>
   FAIL   <book dir>  <reason>
   BASELINE <book dir>  <pos_s>   (recap.md created, nothing to recap)
-Exit 0 if any RECAP line was printed, 1 if not (FAIL lines alone don't
-start the agent; the caller notifies about them).
+Exit 0 if any RECAP line was printed, 75 if not (FAIL lines alone don't
+start the agent; the caller notifies about them). Any other status, such
+as Python's 1 on an uncaught exception, is a crash the caller reports.
 """
 import argparse
 import re
@@ -103,7 +104,11 @@ def main() -> int:
     work = False
     for dat in sorted(args.audiobooks.glob("*/*/position.sabp.dat")):
         book = dat.parent
-        cur, total, played_ms = read_position(dat)
+        try:
+            cur, total, played_ms = read_position(dat)
+        except Exception as e:  # one unreadable file must not hide the others
+            print(f"FAIL\t{book}\tcannot read position: {e!r}")
+            continue
         md = book / RECAP_NAME
         if not md.exists() and time.time() * 1000 - played_ms > args.new_book_days * 86400e3:
             epub, _ = find_epub(book, args.epubs)
@@ -122,7 +127,7 @@ def main() -> int:
                 continue
         print(f"RECAP\t{book}\t{old}\t{cur}\t{total}\t{epub}")
         work = True
-    return 0 if work else 1
+    return 0 if work else 75
 
 
 if __name__ == "__main__":

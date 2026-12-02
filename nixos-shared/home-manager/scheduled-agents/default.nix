@@ -3,8 +3,9 @@ let
   claude = "${pkgs.masterPkgs.claude-code}/bin/claude";
   prefix = "scheduled-agent-";
   telegram = "${pkgs.notifySendTelegram}/bin/notifySendTelegram";
-  # A preflight exiting non-zero means "nothing to do": the service exits
-  # with this, and ExecStopPost stays silent for it.
+  # A preflight exits with this for "nothing to do"; the service passes it
+  # on and ExecStopPost stays silent for it. Any other non-zero status
+  # fails the unit, so a crashing preflight is reported, not skipped.
   skipStatus = 75;
 
   mkAgent =
@@ -82,7 +83,7 @@ let
                 out=$(${preflight}); rc=$?
                 fails=$(printf '%s\n' "$out" | ${pkgs.gnugrep}/bin/grep '^FAIL' || true)
                 [ -n "$fails" ] && ${telegram} "agent ${name}: $fails"
-                [ "$rc" -eq 0 ] || exit ${toString skipStatus}
+                [ "$rc" -eq 0 ] || exit "$rc"
                 prompt=${lib.escapeShellArg fullPrompt}
                 exec ${claude} ${flags} "''${prompt/@PREFLIGHT@/"$out"}"
               '')
@@ -204,8 +205,8 @@ let
         files (in each day dir's scheduled/) and everything else in
         ~/Stuff since your last report
         (scheduled-agent-warm-start-weekly-report.md in earlier day
-        dirs' scheduled/; if none, the last 7 days). No daily ran this morning, so
-        you also cover what happened since the newest daily report.
+        dirs' scheduled/; if none, the last 7 days). If no daily ran this
+        morning, also cover what happened since the newest daily report.
 
         You see this machine, the web and ~/Stuff only. A deliverable
         I owe may be done elsewhere: build it only if a file newer than
