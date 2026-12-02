@@ -29,6 +29,9 @@ Change it there and rebuild; an edit here cannot stick.
 - **Your output goes below `$(stuff-today --default)`**, today's `DD-<host>/`: per-day files
   directly in it, a project in a subdirectory, never a new `DD-name/`. The host in the name
   keeps machines from writing the same file (`nixos-p1` is tagged `p1`)
+- **When Markus answers or closes items of a scheduled report**, append one line per item
+  to today's `DD-<host>/report-resolutions.md`, naming the report: later runs read it
+  instead of asking again
 - **Only notes and code reach the other machines.** Syncthing syncs `~/Stuff` between p1g8,
   p1 and nuc (and to the phone S26U, receive only), opt-in by extension: `@syncExtensions@`. Everything else
   (html, json, pdf, images, dumps) stays on the host that wrote it, and so do junk dirs
