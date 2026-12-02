@@ -319,7 +319,9 @@
               ]);
             in
             pkgs.runCommand "xmonad-config-check" { nativeBuildInputs = [ ghc ]; } ''
-              cp ${./nixos-shared/packages/xmonad/xmonad.hs} xmonad.hs
+              # The substituted file, not the template: picker keys are spliced
+              # in as code, so the raw template does not parse.
+              cp ${self.nixosConfigurations.p1g8.pkgs.myConfigFiles.xmonad} xmonad.hs
               HOME=$TMPDIR ghc -fno-code -outputdir "$TMPDIR/tc" xmonad.hs
               touch $out
             '';

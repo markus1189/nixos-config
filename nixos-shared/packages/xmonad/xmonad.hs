@@ -411,15 +411,14 @@ myKeys =
     ((myModShiftCtrl, xK_Tab), cycleWindowSets (recentNonVisibleWS isWindowSpaceInteresting) [xK_Super_L] xK_Tab xK_grave),
     ((myModKey, xK_Tab), toggleWS' ["NSP"]),
     --
-    -- dmenu-style leader: super+d then r/s/S/c/t/d/b
+    -- dmenu-style leader: super+d then r/s/c/b + file pickers (picker-locations.nix)
     ( (myModKey, xK_d),
       submap . M.fromList $
         [ ((0, xK_r), spawn "@rofi@/bin/rofi -modi run -i -monitor -4 -matching fuzzy -sort -sorting-method fzf -show run"),
           ((0, xK_s), gotoMenuArgs' "@rofi@/bin/rofi" rofiWindowArgs),
-          ((shiftMask, xK_s), spawn "@rofiStuffPicker@/bin/rofiStuffPicker"),
           ((0, xK_c), spawn "@clipcat@/bin/clipcat-menu insert"),
-          ((0, xK_t), spawn "@rofiStuffTodayPicker@/bin/rofiStuffTodayPicker"),
-          ((0, xK_d), spawn "@rofiDownloadsPicker@/bin/rofiDownloadsPicker"),
+          -- file pickers, generated from picker-locations.nix
+          @pickerKeys@
           ((0, xK_b), spawn "@bukuRun@/bin/bukuRun")
         ]
     ),

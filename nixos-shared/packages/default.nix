@@ -57,9 +57,7 @@
               emacsAnywhere
               flameshotOcr
               lockScreen
-              rofiDownloadsPicker
-              rofiStuffPicker
-              rofiStuffTodayPicker
+              rofiFilePicker
               tmx
               xmonadReset
               ;

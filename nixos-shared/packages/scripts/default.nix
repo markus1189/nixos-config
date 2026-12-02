@@ -1647,66 +1647,8 @@ rec {
     '';
   };
 
-  rofiDownloadsPicker = writeShellApplication {
-    name = "rofiDownloadsPicker";
-    runtimeInputs = [
-      coreutils
-      findutils
-      rofi
-      xclip
-      libnotify
-      dragon-drop
-      xdg-utils
-    ];
-    # pure = false: xdg-open dispatches to whatever handler the user
-    # has installed, so it needs the session PATH, not just deps.
-    inheritPath = true;
-    bashOptions = [ "errexit" ];
-    text = ''
-      downloads="$HOME/Downloads"
-      if [ ! -d "$downloads" ]; then
-        notify-send "rofi-downloads" "no ~/Downloads"
-        exit 1
-      fi
-
-      ret=0
-      # Recurse into subdirs; %P yields paths relative to $downloads
-      # (kept mtime-sorted, newest first) so "$downloads/$rel" holds.
-      # -multi-select: Shift+Enter marks rows; rofi returns one per line.
-      choice=$(find "$downloads" -type f -printf '%T@\t%P\n' 2>/dev/null \
-        | sort -rn | cut -f2- \
-        | rofi -dmenu -i -matching fuzzy -sort -sorting-method fzf -multi-select -p "downloads" \
-            -kb-custom-1 "Alt+d" \
-            -kb-custom-2 "Alt+o" \
-            -mesg "Enter: copy  |  Alt+d: drag  |  Alt+o: open  |  Shift+Enter: mark") || ret=$?
-      [ -z "$choice" ] && exit 0
-
-      # One absolute path per selected line.
-      mapfile -t rels <<< "$choice"
-      full=()
-      for rel in "''${rels[@]}"; do
-        full+=("$downloads/$rel")
-      done
-
-      case "$ret" in
-        10)
-          xdragon --all --and-exit "''${full[@]}"
-          ;;
-        11)
-          for f in "''${full[@]}"; do xdg-open "$f"; done
-          ;;
-        *)
-          # Command substitution strips the trailing newline, so a single
-          # selection copies clean and many copy newline-joined.
-          clip=$(printf '%s\n' "''${full[@]}")
-          printf '%s' "$clip" | xclip -i -selection clipboard
-          notify-send "Copied path(s)" "$choice"
-          ;;
-      esac
-    '';
-  };
-
-  # usage: rofiFilePicker [-L] [-d MAXDEPTH] ROOT PROMPT
+  # usage: rofiFilePicker [-L] [-d MAXDEPTH] [-e EXT]... ROOT PROMPT
+  # Locations and their super+d keys: ../xmonad/picker-locations.nix
   rofiFilePicker = writeShellApplication {
     name = "rofiFilePicker";
     runtimeInputs = [
@@ -1725,10 +1667,12 @@ rec {
     text = ''
       opts=()
       depth=()
+      exts=()
       while [ $# -gt 2 ]; do
         case "$1" in
           -L) opts=(-L); shift ;;
           -d) depth=(-maxdepth "$2"); shift 2 ;;
+          -e) exts+=(-o -iname "*.$2"); shift 2 ;;
           *) echo "unknown option: $1" >&2; exit 2 ;;
         esac
       done
@@ -1739,6 +1683,9 @@ rec {
         exit 1
       fi
 
+      match=(-type f)
+      [ ''${#exts[@]} -gt 0 ] && match+=(\( "''${exts[@]:1}" \))
+
       ret=0
       # Pruned: dot-entries (undo-tree files, caches, .git, .stversions),
       # result symlinks into /nix/store (470k of ~/Stuff's 617k files under
@@ -1748,7 +1695,7 @@ rec {
       choice=$(find "''${opts[@]}" "$root" "''${depth[@]}" \
             \( -name '.*' -o \( -name result -type l \) \
                -o -name node_modules -o -path "$root/Today" \) -prune \
-            -o -type f -printf '%T@\t%P\n' 2>/dev/null \
+            -o "''${match[@]}" -printf '%T@\t%P\n' 2>/dev/null \
         | sort -rn | cut -f2- \
         | rofi -dmenu -i -matching fuzzy -sort -sorting-method fzf -multi-select -p "$prompt" \
             -kb-custom-1 "Alt+d" \
@@ -1780,25 +1727,11 @@ rec {
     '';
   };
 
-  # ~/Stuff/Today is a symlink kept pointing at today's dated dir by
-  # stuff-today (timer, cdt, Emacs); -L follows it and its contents.
-  rofiStuffTodayPicker = writeShellApplication {
-    name = "rofiStuffTodayPicker";
-    text = ''exec ${rofiFilePicker}/bin/rofiFilePicker -L "$HOME/Stuff/Today" today'';
-  };
-
-  # Depth 4 = yyyy-mm/dd-host/topic/file: 5.2k rows vs 147k unlimited,
-  # most of which are decompiled-APK trees below that.
   # The pull side of ../emacs/mh-annotate.el; /mh:notes runs it. emacsclient
   # comes from PATH: it has to be the one that matches the running Emacs.
   annotateTake = writeShellApplication {
     name = "annotate-take";
     runtimeInputs = [ coreutils ];
     text = builtins.readFile ./annotate-take.sh;
-  };
-
-  rofiStuffPicker = writeShellApplication {
-    name = "rofiStuffPicker";
-    text = ''exec ${rofiFilePicker}/bin/rofiFilePicker -d 4 "$HOME/Stuff" stuff'';
   };
 }
