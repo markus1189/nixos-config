@@ -222,8 +222,10 @@ let
         1. Follow-through: for each item the daily reports proposed
            (friction: the triage reports' ledger, not your own count),
            whether it was applied, superseded, or ignored, judged from
-           the repos and ~/Stuff, not from the reports themselves. End
-           with what the pattern says about the daily prompt: which
+           the repos and ~/Stuff, not from the reports themselves.
+           Unapplied is not rejected: list each open diff with its age
+           and kill it only when its case is gone, re-tested, not
+           assumed. End with what the pattern says about the daily prompt: which
            kinds of items land, which never do, one concrete change to
            the daily prompt if the evidence supports it.
 
