@@ -65,10 +65,8 @@
   tesseract,
   gxmessage,
   bluez,
-  diffutils,
   fd,
   rclone,
-  treemd,
 
 }:
 
@@ -227,24 +225,21 @@ rec {
   };
 
   # ~/Stuff knowledgebase index: llms.txt, YYYY-MM/INDEX.md, .kb/series/.
-  # Was ~/Stuff/.kb/kb-index, bootstrapping fd/treemd from ~/Stuff/.flake.
-  kbIndex = writeShellApplication {
-    name = "kb-index";
-    runtimeInputs = [
-      coreutils
-      diffutils
-      fd
-      gawk
-      gnugrep
-      gnused
-      kbPages
-      treemd
-    ];
-    inheritPath = false;
-    # Backticks in single quotes are literal markdown in the generated indexes.
-    excludeShellChecks = [ "SC2016" ];
-    text = builtins.readFile ./kb-index.sh;
-  };
+  kbIndex =
+    writers.writePython3Bin "kb-index"
+      {
+        libraries = [
+          python3Packages.cmarkgfm
+          python3Packages.lxml
+        ];
+        flakeIgnore = [ "E501" ];
+      }
+      (
+        builtins.replaceStrings
+          [ "@fd@" "@kbPages@" ]
+          [ "${lib.getExe fd}" "${kbPages}/bin/kb-pages" ]
+          (builtins.readFile ./kb-index.py)
+      );
 
   # Phone -> this host's sshd through a serveo private alias, for Termux.
   phoneTunnel =
