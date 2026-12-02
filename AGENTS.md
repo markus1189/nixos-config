@@ -7,16 +7,9 @@ WARNING: this repo is public
 
 ## Architecture Overview
 
-### Host Configuration Hierarchy
-```
-Host configs (p1/, p1g8/, nuc/; laptops share laptop/laptop.nix)
-    └── Import shared modules from nixos-shared/
-        ├── common-packages.nix, common-programs.nix, common-services.nix
-        ├── packages/ (custom package definitions)
-        └── home-manager/ (user environment configs)
-```
-
 ### Host Configurations
+p1 and p1g8 are laptops and share `laptop/laptop.nix`.
+
 | Host | Build Method | User | Purpose |
 |------|--------------|------|---------|
 | `p1/` | `system.autoUpgrade` nightly from `github:…#p1` (hostname `nixos-p1`) | markus | Old ThinkPad P1, always-on agent runner |
@@ -27,7 +20,7 @@ Host configs (p1/, p1g8/, nuc/; laptops share laptop/laptop.nix)
 - **Configuration**: `common-packages.nix`, `common-programs.nix`, `common-services.nix`
 - **Custom packages**: `packages/` - emacs, xmonad, xmobarrc, kanata, tmux, scripts
 - **Home Manager**: `home-manager/` - user-level configs (git, zsh, dunst, firefox, vim, claude-code)
-- **Claude Code configs**: `claude/` - commands, skills, output-styles, docs
+- **Claude Code configs**: `claude/` - commands, hooks, mods, sounds, statusline, docs; `global-agent-instructions.md` is shared by every harness (Claude, Gemini, Copilot, opencode, pi)
 - **Syncthing**: `syncthing.nix` declares all devices/folders (GUI edits get reverted); `~/Stuff`'s `.stignore` is generated from `stuff-patterns.nix`. Read [docs/syncthing.md](docs/syncthing.md) before changing either
 - **Overlays**: `shared-overlays.nix` (a function of flake `inputs`) - wallpapers, visidata, xclip overlays; flake-level overlays (emacs-overlay, masterPkgs) in `flake-base.nix`
 
@@ -38,7 +31,7 @@ Host configs (p1/, p1g8/, nuc/; laptops share laptop/laptop.nix)
 | `nixos-shared/home-manager/stuff/` | `~/Stuff` layout and timers; digests land in `autogen/` | its `AGENTS.md` |
 | `nixos-shared/home-manager/scheduled-agents/` | nightly `claude --bg` runs on p1; a preflight exiting 75 = skip | `mkAgent` in `default.nix` |
 | `nixos-shared/packages/friction-digest/` | Haskell; collects Friction lists from sessions | `test/` (golden files) |
-| `nixos-shared/agent-skills/` | skills; bats files in `tests/` are wired up as `*-bats` checks in `flake.nix` | `skill-creator` skill |
+| `nixos-shared/agent-skills/` | skills, one derivation each (`nix build .#agentSkills.<name>`); external ones come from a flake input or a package's `$out`; bats files in `tests/` → `*-bats` checks | `skill-creator` skill |
 | `nixos-shared/home-manager/pi-agent/` | pi agent config | its `AGENTS.md` |
 
 ### Secrets Management
@@ -275,11 +268,11 @@ Use `overrideScope` (not just `overrideAttrs` on the list item) so transitive de
 
 **Finding the last good sha256** from cached overlay snapshots in the nix store:
 ```bash
-find /nix/store -maxdepth 2 -name "recipes-archive-melpa.json" \
+ls /nix/store/*-source/repos/melpa/recipes-archive-melpa.json \
   | xargs nix run nixpkgs#jq -- -r \
       --arg p "somepackage" \
       '.[] | select(.ename==$p) | [(.unstable.version|join(".")), .unstable.sha256, .unstable.commit] | @tsv' \
-  2>/dev/null | sort -r | head
+  2>/dev/null | sort -ru | head
 ```
 
 These workarounds are **temporary** — remove them once the overlay's JSON catches up.
@@ -297,40 +290,8 @@ in place in the checkout. Measure a rule change with
 `nixos-shared/packages/emacs/elfeed-score-eval.py` before and after. Read
 [docs/elfeed-score.md](docs/elfeed-score.md) before touching either.
 
-### Elfeed RSS Feed Management
-
-Feeds configured in `nixos-shared/packages/emacs/emacs-config.el`. ALWAYS verify feed doesn't already exist before adding.
-
-**Feed Types and Patterns:**
-```bash
-# Search for feed sections
-rg ":subreddit" nixos-shared/packages/emacs/emacs-config.el     # Reddit
-rg ":channelId" nixos-shared/packages/emacs/emacs-config.el     # YouTube
-rg ":owner.*:repo" nixos-shared/packages/emacs/emacs-config.el  # GitHub
-rg ":id" nixos-shared/packages/emacs/emacs-config.el            # Newsletters
-```
-
-**Feed Formats (add alphabetically within each section):**
-```elisp
-;; Reddit
-(:subreddit "name" :threshold 70 :tags (tag1))
-
-;; YouTube (get channel ID: yt-dlp --print "%(channel_id)s" --playlist-end 1 "URL")
-(:channelId "UCxxx" :title "Name" :tags (tag1))
-
-;; GitHub releases
-(:owner "user" :repo "name" :tags (github))
-
-;; Regular RSS
-("https://example.com/feed.xml" tag1 tag2)
-
-;; Kill The Newsletter
-(:id "newsletter-id" :title "Name" :tags (newsletter))
-```
-
-**Commit format**: `elfeed: add [type] [name]` (e.g., `elfeed: add r/programming`, `elfeed: add youtube TechChannel`)
-
-**Common tags**: `programming`, `llm`, `sport`, `electronics`, `news`, `hackernews`, `github`, `newsletter`, `youtube`, `reddit`
+### Elfeed RSS Feeds
+Feeds live in `emacs-config.el`. Read [docs/elfeed-feeds.md](docs/elfeed-feeds.md) before adding one.
 
 ## Autorandr Profile Management
 
@@ -341,7 +302,7 @@ rg ":id" nixos-shared/packages/emacs/emacs-config.el            # Newsletters
    - **Fingerprint**: Only connected displays with exact EDID (not wildcards like `"DP-1" = "*"`)
    - **CRTC assignments**: Critical - copy exact values from temp config
    - **Unused ports**: Explicitly `enable = false`
-4. Test: `home-manager switch && autorandr` (should show "detected")
+4. Test: `nh os build`; after Markus's `nh os switch`, `autorandr` should show "detected"
 5. Cleanup: `autorandr --remove temp_profile`
 
 ## Adding New Host Configurations
@@ -350,17 +311,3 @@ rg ":id" nixos-shared/packages/emacs/emacs-config.el            # Newsletters
 2. Import shared modules from `nixos-shared/` as needed
 3. Create `home.nix` for user-level configuration
 4. Add the host to `nixosConfigurations` in `flake.nix` (via `mkHost`)
-
-## Claude Code Configurations
-
-Custom Claude Code setup in `nixos-shared/claude/`:
-- `commands/` - Custom slash commands (mh:agent-race, mh:iterate, mh:handoff, etc.)
-- `global-agent-instructions.md` - Global instructions shared across agents (Claude, Gemini, Copilot, opencode, pi)
-
-**Skills location**: `nixos-shared/agent-skills/[skill-name]/SKILL.md` —
-harness-neutral, one validated derivation per skill; build a single one with
-`nix build .#agentSkills.<skillName>`. Skills sourced from other repos come
-from a flake input or, like agent-browser, straight out of the package's own
-`$out` so text and binary cannot drift apart.
-
-Home-manager integration in `nixos-shared/home-manager/claude-code/` supports sound hooks, deny rules, and additional allowed commands.
