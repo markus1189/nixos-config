@@ -37,14 +37,21 @@ by the next run.
 | `nixos-shared/home-manager/claude-code/` (Claude Code settings, hooks, permissions) | `settings` in `default.nix` |
 | `nixos-shared/claude/` (hook scripts, statusline, mods, commands; `global-agent-instructions.md` feeds every harness) | `hooks/*.bats` |
 | `nixos-shared/home-manager/pi-agent/` | its `AGENTS.md` |
-| model slugs anywhere | [docs/model-inventory.md](docs/model-inventory.md); update it in the same commit |
+| model slugs anywhere | [docs/model-inventory.md](docs/model-inventory.md); update it in the same commit; vet new Requesty models per `pi-agent/ADD_MODEL.md` |
 | Emacs package build breaks after an overlay update | [docs/emacs-overlay.md](docs/emacs-overlay.md) |
-| Elfeed feeds / scoring | [docs/elfeed-feeds.md](docs/elfeed-feeds.md), [docs/elfeed-score.md](docs/elfeed-score.md) |
+| Elfeed feeds | [docs/elfeed-feeds.md](docs/elfeed-feeds.md) |
+| Elfeed scoring (`elfeed.score` is edited in place by Emacs; measure every rule change with `elfeed-score-eval.py` before and after) | [docs/elfeed-score.md](docs/elfeed-score.md) |
 | what a change did to a closure | [docs/derivation-diffing.md](docs/derivation-diffing.md) |
 
 Flake inputs reach modules as `inputs` (`specialArgs` / `extraSpecialArgs`,
 set up in `flake.nix` / `nixos-shared/flake-base.nix`); use `inputs.<name>`
 as a source path, `.shortRev` / `.lastModifiedDate` for version strings.
+Overlays: `nixos-shared/shared-overlays.nix` (a function of `inputs`);
+flake-level ones (emacs-overlay, masterPkgs) in `flake-base.nix`.
+
+Packages go in `nixos-shared/common-packages.nix` (all hosts),
+`laptop/programs.nix` (laptops), a host's `home.nix` (user), or
+`nixos-shared/packages/` (custom).
 
 ## Secrets
 
@@ -70,7 +77,9 @@ nh os build              # this host; ends in a closure diff vs. the running sys
 nh os build -H nuc       # another host: a build check only, its diff is against THIS machine
 ```
 
-`nh os build` output is dense with ANSI escapes; capture it and read back:
+`nh os build` output is dense with ANSI escapes and has contained NUL bytes,
+which make `rg`/`grep` stop at `binary file matches` and hide the exit
+status (not reproduced with nh 4.5). Capture it and read back:
 
 ```bash
 log=$(mktemp); nh os build > "$log" 2>&1; echo $?
@@ -132,7 +141,7 @@ Commit directly to `master`; no feature branches unless asked.
 
 The global `python3` is `nixos-shared/python-env.nix`; no pip. Emacs packages
 go in `nixos-shared/packages/emacs/default.nix` plus a `use-package` block in
-`emacs-config.el`.
+`emacs-config.el`; sources are `epkgs.melpaPackages`, `epkgs.elpaPackages`, `epkgs`.
 
 ## Autorandr profiles
 
@@ -142,6 +151,8 @@ temp_profile`, `autorandr --fingerprint`. Then in `<host>/home.nix`,
 - **Fingerprint**: only connected displays, exact EDID (no `"DP-1" = "*"`)
 - **CRTC assignments**: copy exact values from `~/.config/autorandr/temp_profile/config`
 - **Unused ports**: explicitly `enable = false`
+
+Afterwards: `autorandr --remove temp_profile`.
 
 ## New hosts
 
