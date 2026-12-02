@@ -148,7 +148,9 @@ let
         - Every item ends in a file plus the command to use it, or
           "dropped: tried X, failed because Y". Write only to
           $(stuff-today --default)/scheduled/, never next to my own
-          files; send nothing to anyone.
+          files, except dated lines appended to the `## Log` of
+          ~/Stuff/threads/*.md; send nothing to anyone. A change to a
+          thread above its log is a diff, every item in it with its URL.
         - Friction is triaged by another job: from the newest
           scheduled-agent-friction-triage-report.md (state its date),
           list its open 🟢 items oldest first, one line each with the
@@ -219,9 +221,10 @@ let
         answers: those items are settled; count them in Follow-through,
         don't raise them again.
 
-        Read files, not headings: threads span day dirs and old
-        checkboxes go stale, so a thread's state is what its newest
-        file says.
+        Read files, not headings: topics span day dirs and old
+        checkboxes go stale, so a topic's state is its
+        ~/Stuff/threads/ file if it has one, else what its newest file
+        says.
 
         Your report, in this order:
 
@@ -235,10 +238,12 @@ let
            kinds of items land, which never do, one concrete change to
            the daily prompt if the evidence supports it.
 
-        2. Threads: topics that recurred this week, or stalled with an
-           open question, or need a real-world action with a date.
-           Current state and next step; "stalled, revive or kill?" is
-           a valid next step.
+        2. Threads: work on each ~/Stuff/threads/*.md whose Pace is
+           due: new leads or options, re-checked postponed ones, the
+           next step. Then topics without a thread file that recurred
+           this week or need a real-world action with a date: current
+           state and next step; propose the lasting ones as
+           "Thread candidate: <name>, <intent>".
 
         3. One big item: the single piece of legwork too large for a
            daily run that is most worth my week. Do it fully: research,
@@ -251,7 +256,10 @@ let
 
         Read-only everywhere except
         $(stuff-today --default)/scheduled/,
-        where you may write drafts, scripts and diffs.
+        where you may write drafts, scripts and diffs, and the
+        `## Log` of ~/Stuff/threads/*.md, where you may append dated
+        lines. A change to a thread above its log is a diff, every
+        item in it with its URL.
 
         Never send anything that reaches other people: mail, comments,
         PRs, issues, posts, etc.
