@@ -308,6 +308,19 @@ let
         "p1g8"
       ];
     };
+    # 2026-12-02: new. Pebble Index 01 notes, written on S26U by the Pebble
+    # app's Obsidian integration. Its own folder, not `stuff`: the phone's
+    # side of a folder is undeclared, so whatever an app drops in here goes
+    # to every host.
+    index-notes = {
+      id = "mh-index-notes";
+      members = [
+        "nuc"
+        "nixos-p1"
+        "p1g8"
+        "S26U"
+      ];
+    };
   };
 
   # Folders this host participates in.
