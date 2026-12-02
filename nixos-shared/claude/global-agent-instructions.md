@@ -31,6 +31,12 @@ don't do, name its handle (`VERIFY/trace`).
 1. **done**: done means verified
 2. **unblock**: unblock yourself first
 3. **irreversible**: ownership stops where irreversibility starts
+4. **assumed**: Picks made for me unasked (a reading of my ask, scope
+   cut or added, a default, a stand-in tested or read in place of the
+   real thing): if another pick would change what I get, name pick and
+   alternative once, in an **Assumed** line at the end, before any
+   Friction list. A subagent's line carries into yours. No such pick →
+   no line
 
 ## Sparring `SPAR`
 
