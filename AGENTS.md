@@ -69,7 +69,9 @@ All external dependencies are **flake inputs** (see `flake.nix` / `flake.lock`):
 `nh` (laptops only, see `laptop/programs.nix`) is the rebuild front end.
 `programs.nh.flake` exports `NH_FLAKE`, so both commands resolve this repo
 from any directory; `-H` picks the `nixosConfigurations` attr, defaulting to
-`$(hostname)` (p1's `nixos-p1` is aliased in `flake.nix`).
+`$(hostname)`. p1's hostname is `nixos-p1`; the flake attr and `my.hostTag`
+(`~/Stuff` dirs, digests, messages) are `p1`, with `nixos-p1` aliased in `flake.nix`.
+In code, take the short name from `config.my.hostTag`, never from `networking.hostName`.
 
 **Building is unprivileged; only switching needs sudo.** Agents build freely
 and never activate — `nh os switch` is Markus's to run.
@@ -112,17 +114,20 @@ nix-store --add-fixed sha256 NAME
 # Syntax check before building
 nix-instantiate --parse path/to/file.nix
 
+# <host> = this machine's attr: hostname minus `nixos-` (p1g8, p1, nuc).
+# Comparing against /run/current-system only makes sense for that host.
+
 # Evaluate a host without building (fast)
-nix eval --raw .#nixosConfigurations.p1.config.system.build.toplevel.drvPath
+nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath
 
 # Build without switching, then inspect the delta: `nh os build` (above).
 # The manual pair, for a delta against something other than the running system:
-nixos-rebuild build --flake .#p1
+nixos-rebuild build --flake .#<host>
 nix store diff-closures /run/current-system ./result
 
 # Derivation-level delta without building anything
 diff <(nix-store -qR "$(nix-store --query --deriver /run/current-system)" | sort) \
-     <(nix-store -qR "$(nix eval --raw .#nixosConfigurations.p1.config.system.build.toplevel.drvPath)" | sort)
+     <(nix-store -qR "$(nix eval --raw .#nixosConfigurations.<host>.config.system.build.toplevel.drvPath)" | sort)
 
 # Build or run a single custom script (drv-identical to the host-installed set)
 nix build .#myScripts.<scriptName>
