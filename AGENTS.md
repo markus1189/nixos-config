@@ -31,6 +31,16 @@ Host configs (p1/, p1g8/, nuc/; laptops share laptop/laptop.nix)
 - **Syncthing**: `syncthing.nix` declares all devices/folders (GUI edits get reverted); `~/Stuff`'s `.stignore` is generated from `stuff-patterns.nix`. Read [docs/syncthing.md](docs/syncthing.md) before changing either
 - **Overlays**: `shared-overlays.nix` (a function of flake `inputs`) - wallpapers, visidata, xclip overlays; flake-level overlays (emacs-overlay, masterPkgs) in `flake-base.nix`
 
+### Where things live
+| Path | What | Read first |
+|---|---|---|
+| `nixos-shared/packages/scripts/` | `myScripts`: CLI tools and digest writers | its `CLAUDE.md` |
+| `nixos-shared/home-manager/stuff/` | `~/Stuff` layout and timers; digests land in `autogen/` | its `AGENTS.md` |
+| `nixos-shared/home-manager/scheduled-agents/` | nightly `claude --bg` runs on p1; a preflight exiting 75 = skip | `mkAgent` in `default.nix` |
+| `nixos-shared/packages/friction-digest/` | Haskell; collects Friction lists from sessions | `test/` (golden files) |
+| `nixos-shared/agent-skills/` | skills; bats files in `tests/` are wired up as `*-bats` checks in `flake.nix` | `skill-creator` skill |
+| `nixos-shared/home-manager/pi-agent/` | pi agent config | its `AGENTS.md` |
+
 ### Secrets Management
 All secrets are **agenix** runtime secrets, decrypted to `/run/agenix/*` at
 boot: files in `secrets/*.age`, recipient rules in `secrets/secrets.nix`,
