@@ -114,11 +114,48 @@ let
           "dropped: tried X, failed because Y". Write only to
           $(stuff-today --default)/scheduled/, never next to my own
           files; send nothing to anyone.
-        - Friction/tooling fixes cost context and maintenance. Evidence
-          for "recurred" is autogen/autogen-friction-digest.md (every
-          host's DD-<host> dir, since your last report). Propose one only if it
-          recurred there, you verified it against the real case, and
-          state its cost vs expected benefit.
+        - Friction is triaged by another job: from the newest
+          scheduled-agent-friction-triage-report.md (state its date),
+          mention only 🟢 items open 3+ days, one line each with the
+          diff path. Triage nothing yourself.
+      '';
+    }
+    {
+      name = "friction-triage";
+      # Before warm-start, but --bg returns at dispatch: warm-start reads
+      # the newest report, not necessarily tonight's.
+      schedule = "*-*-* 01:30";
+      preflight = "${pkgs.coreutils}/bin/env PATH=${pkgs.git}/bin ${pkgs.python3}/bin/python3 -I ${./friction-triage-preflight.py}";
+      prompt = ''
+        Triage every friction finding in the DIGEST sections below, and
+        every open item of the PREVIOUS report. Read-only everywhere
+        except $(stuff-today --default)/scheduled/; apply nothing.
+
+        Per finding, one row:
+        - done-check: did it happen already? In the target the finding
+          names, in the REPO checkout below: git log since the digest
+          date, rg in the target, git status. Show the evidence
+          (file:line, or command + output). Target in a REPO marked
+          missing, or not on this host: "unchecked: <why>". A REPO
+          whose HEAD date is older than the digest can't show "not
+          done": say "unchecked: checkout from <date>".
+        - verdict:
+          🟢 a bug; a script fix for a recurring workflow; an existing
+             line that misleads
+          🟡 depends on frequency, or a policy choice that is mine
+          🔴 one-off fact, a measurement, or covered by an existing rule
+          A new line in global-agent-instructions.md is the dearest fix
+          (every session loads it): prefer a script, a skill, or
+          editing an existing line. No target named: 🟡 "no target".
+        - 🟢 not done: a ready diff in scheduled/, path in the row.
+
+        Carry every open 🟢 of the PREVIOUS report as "open since
+        <digest date>"; recheck it and close it once the done-check
+        holds. Merge findings that describe the same fix.
+
+        Report, first line exactly "OPEN: <number of open 🟢>", then:
+        open 🟢 oldest first, new 🟡, 🔴 one line each, closed since the
+        previous report.
       '';
     }
     {
@@ -145,7 +182,8 @@ let
 
         Your report, in this order:
 
-        1. Follow-through: for each item the daily reports proposed,
+        1. Follow-through: for each item the daily reports proposed
+           (friction: the triage reports' ledger, not your own count),
            whether it was applied, superseded, or ignored, judged from
            the repos and ~/Stuff, not from the reports themselves. End
            with what the pattern says about the daily prompt: which
