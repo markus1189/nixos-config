@@ -143,6 +143,8 @@ let
           I owe may be done elsewhere: build it only if a file newer than
           the assignment shows it's still open; else ask in one line.
           Questions never replace work.
+        - report-resolutions.md files since your last report hold my
+          answers: those items are settled, don't raise them again.
         - Every item ends in a file plus the command to use it, or
           "dropped: tried X, failed because Y". Write only to
           $(stuff-today --default)/scheduled/, never next to my own
@@ -212,6 +214,10 @@ let
         I owe may be done elsewhere: build it only if a file newer than
         the assignment shows it's still open; else ask in one line.
         Questions never replace work.
+
+        report-resolutions.md files since your last report hold my
+        answers: those items are settled; count them in Follow-through,
+        don't raise them again.
 
         Read files, not headings: threads span day dirs and old
         checkboxes go stale, so a thread's state is what its newest
