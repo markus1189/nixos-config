@@ -1,11 +1,11 @@
-"""Today's events from a Google Calendar as markdown, via the gws CLI.
+"""Upcoming events from a Google Calendar as markdown, via the gws CLI.
 
-calendar-today --account NAME [--date D]
-    print one day (default today) of the account whose gws login is
-    /run/agenix/gcal-NAME.json
-calendar-today --account NAME --write --host TAG
+calendar-today --account NAME [--date D] [--days N]
+    print N days (default 1) from D (default today) of the account whose
+    gws login is /run/agenix/gcal-NAME.json
+calendar-today --account NAME --write --host TAG [--days N]
     (over)write ~/Stuff/YYYY-MM/DD-TAG/autogen/autogen-calendar-NAME.md
-    for today, only if its content changed
+    with N days from today, only if its content changed
 """
 
 import argparse
@@ -72,12 +72,12 @@ def plain(desc):
     return re.sub(r"\n\s*\n\s*\n+", "\n\n", text).strip()
 
 
-def fetch(creds, day):
+def fetch(creds, day, days):
     start = datetime.combine(day, time()).astimezone()
     params = {
         "calendarId": "primary",
         "timeMin": start.isoformat(),
-        "timeMax": (start + timedelta(days=1)).isoformat(),
+        "timeMax": (start + timedelta(days=days)).isoformat(),
         "singleEvents": True,
         "orderBy": "startTime",
         "maxResults": 250,
@@ -152,7 +152,7 @@ def event_md(ev):
             "needsAction": " — not answered"}.get(status, "")
     if ev.get("status") == "cancelled":
         flag = " — cancelled"
-    out = [f"## {span} · {title}{flag}", ""]
+    out = [f"### {span} · {title}{flag}", ""]
     if loc := ev.get("location"):
         out.append(f"- **Location:** {loc}")
     for link in video_links(ev):
@@ -177,24 +177,40 @@ def event_md(ev):
     return "\n".join(out).rstrip() + "\n"
 
 
-def render(events, day, account):
-    places = [
-        e.get("summary") or "?"
-        for e in events
-        if e.get("eventType") == "workingLocation"
-    ]
-    rest = [e for e in events if e.get("eventType") != "workingLocation"]
-    o = [f"# {account} calendar {day:%Y-%m-%d %a}", ""]
-    if places:
-        o += [f"Working location: {', '.join(dict.fromkeys(places))}", ""]
+def title(account, day, days):
+    last = day + timedelta(days=days - 1)
+    span = f"{day:%Y-%m-%d %a}"
+    if days > 1:
+        span += f" – {last:%Y-%m-%d %a}"
+    return f"# {account} calendar {span}"
+
+
+def render(events, day, days, account):
+    by_day = {day + timedelta(days=i): [] for i in range(days)}
+    for e in events:
+        s = when(e, "start")
+        # An event begun before the window (multi-day, overnight) opens it.
+        d = max(s.date() if isinstance(s, datetime) else s, day)
+        by_day.setdefault(d, []).append(e)
+    o = [title(account, day, days), ""]
     o.append(
         "RSVP: ✓ accepted · ? tentative · ✗ declined · · not answered."
         " Focus time and declined events are listed too."
     )
     o.append("")
-    if not rest:
-        o.append("No events.")
-    o += [event_md(e) for e in rest]
+    for d, evs in by_day.items():
+        places = [
+            e.get("summary") or "?"
+            for e in evs
+            if e.get("eventType") == "workingLocation"
+        ]
+        rest = [e for e in evs if e.get("eventType") != "workingLocation"]
+        o += [f"## {d:%Y-%m-%d %a}", ""]
+        if places:
+            o += [f"Working location: {', '.join(dict.fromkeys(places))}", ""]
+        if not rest:
+            o += ["No events.", ""]
+        o += [event_md(e) for e in rest]
     return "\n".join(o).rstrip() + "\n"
 
 
@@ -221,6 +237,8 @@ def main(argv=None):
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--host", help="host tag in DD-<host>; needed by --write")
     ap.add_argument("--date", type=date.fromisoformat, default=date.today())
+    ap.add_argument("--days", type=int, default=1,
+                    help="days from --date on to include (default 1)")
     ap.add_argument("--account", required=True,
                     help="names the secret and the output file")
     ap.add_argument(
@@ -236,15 +254,17 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.write and not a.host:
         ap.error("--write needs --host")
+    if a.days < 1:
+        ap.error("--days must be at least 1")
     creds = a.credentials or Path(f"/run/agenix/gcal-{a.account}.json")
     name = f"autogen-calendar-{a.account}.md"
     try:
-        text = render(fetch(creds, a.date), a.date, a.account)
+        text = render(fetch(creds, a.date, a.days), a.date, a.days, a.account)
     except (RuntimeError, OSError, subprocess.TimeoutExpired) as e:
         # Written only where no good copy exists yet, so a network blip
         # keeps the day's file and an expired token still shows up in it.
         text = (
-            f"# {a.account} calendar {a.date:%Y-%m-%d %a}\n\n"
+            f"{title(a.account, a.date, a.days)}\n\n"
             f"**Fetch failed:** {e}\n\n"
             "An `invalid_grant` means the refresh token expired: redo the "
             f"gws login and re-encrypt secrets/gcal-{a.account}.json.age.\n"

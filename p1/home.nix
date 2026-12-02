@@ -13,7 +13,7 @@
     ../nixos-shared/home-manager/claude-login-check
   ];
 
-  # Today's calendar of each Google account into DD-<host>/autogen/autogen-calendar-<account>.md,
+  # The next 7 days (today first) of each Google account's calendar into DD-<host>/autogen/autogen-calendar-<account>.md,
   # ahead of warm-start (04:00) and refreshed as meetings change. A unit per account, so
   # one expired login does not stop the other.
   systemd.user =
@@ -33,7 +33,7 @@
         Service = {
           Type = "oneshot";
           ExecStartPre = "${pkgs.myScripts.stuffToday}/bin/stuff-today --default";
-          ExecStart = "${pkgs.myScripts.calendarToday}/bin/calendar-today --account ${a} --write --host ${osConfig.my.hostTag}";
+          ExecStart = "${pkgs.myScripts.calendarToday}/bin/calendar-today --account ${a} --write --host ${osConfig.my.hostTag} --days 7";
         };
       });
       timers = lib.genAttrs' accounts (a: lib.nameValuePair (unit a) {
