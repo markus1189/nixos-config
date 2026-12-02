@@ -134,6 +134,8 @@ Syntax notes:
   `tmux capture-pane -p -t '%123'`
 2. Hook-blocked: `rm -rf` (use `rm -r`); `find`/`fd` rooted at `/`,
    `~`, `/home/markus`, `/nix/store`: scope to a subpath, or use `rg`
+3. **grep**: `grep` in Bash is Claude Code's ugrep: backreferences
+   (`\1`) fail with rc 2; use `rg` or `command grep`
 
 ## Clipboard (xclip)
 
