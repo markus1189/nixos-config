@@ -19,15 +19,15 @@ from datetime import datetime, timezone
 
 import cmarkgfm
 import lxml.html
-from cmarkgfm.cmark import Options
 
 FD = "@fd@"
 KB_PAGES = "@kbPages@"
 EXCLUDES = ["-E", ".git", "-E", "node_modules", "-E", ".kb", "-E", "INDEX.md"]
 MONTH_RE = re.compile(r"^[0-9]{4}-[0-9]{2}$")
-# Unsafe keeps raw HTML in the HTML output, where lxml drops tags from heading
-# text the way treemd does (`# Finding: <short headline>` -> `Finding:`).
-CMARK_OPTS = Options.CMARK_OPT_UNSAFE
+# Safe mode: raw HTML becomes a comment, which text_content() skips, so
+# `# Finding: <short headline>` reads `Finding:` as in treemd. Unsafe passed a stray
+# `</html>` through and lxml dropped every heading after it.
+CMARK_OPTS = 0
 
 
 def fd(*args):
