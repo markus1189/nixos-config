@@ -229,10 +229,8 @@ in
       # CLAUDE_CODE_SHELL (env below).
       defaultShell = "bash";
 
-      # Custom spinner verbs appended to the ~185 built-in defaults
-      # (mode = "append"). These surface intermittently while Claude works.
       spinnerVerbs = {
-        mode = "append";
+        mode = "replace";
         verbs = [
           "Inventing a plausible answer"
           "Pretending to read the docs"
