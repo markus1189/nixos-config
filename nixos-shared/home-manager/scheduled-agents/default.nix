@@ -106,8 +106,10 @@ let
       timers."${prefix}${name}" = {
         Timer = {
           OnCalendar = schedule;
-          # Moving `schedule` to a slot already past today dispatches the
-          # agent on the next switch: the new slot postdates the stamp.
+          # A switch dispatches a moved agent at once when the first new slot
+          # after its last run (the stamp) is already past. For a weekly job
+          # that can be the stamp's own day: Sun 02:30 -> Sun 04:00 fired on a
+          # Wednesday. The once-per-day guard only stops jobs that ran today.
           Persistent = true;
         };
         Install.WantedBy = [ "timers.target" ];
