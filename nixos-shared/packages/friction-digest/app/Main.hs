@@ -10,33 +10,17 @@ import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import Data.Time
 import FrictionDigest
+import FrictionDigest.Cli
 import Options.Applicative
 import System.Directory (createDirectoryIfMissing, doesDirectoryExist, getHomeDirectory, getModificationTime, removeFile, renameFile)
 import System.FilePath (takeBaseName, (</>))
+import System.Exit (exitFailure)
 import System.IO (hClose, hPutStrLn, openBinaryTempFile, stderr)
 import System.IO.Error (isDoesNotExistError)
 
-data Mode = PrintDay (Maybe Day) | WriteDays [Day]
-
-data Opts = Opts Text Mode
-
-opts :: ParserInfo Opts
-opts =
-  info
-    (Opts <$> hostOpt <*> (writeMode <|> printMode) <**> helper)
-    (fullDesc <> progDesc "Collect verbatim Friction lists from Claude Code transcripts")
-  where
-    dateOpt h = option (eitherReader parseDay) (long "date" <> metavar "YYYY-MM-DD" <> help h)
-    parseDay s = maybe (Left ("not a YYYY-MM-DD date: " <> s)) Right (parseTimeM False defaultTimeLocale "%F" s)
-    printMode = PrintDay <$> optional (dateOpt "print this day's digest (default: yesterday)")
-    writeMode =
-      flag' WriteDays (long "write" <> help "(over)write ~/Stuff/YYYY-MM/DD-<host>/autogen/autogen-friction-digest.md")
-        <*> many (dateOpt "with --write: these days instead of yesterday and today (repeatable)")
-    hostOpt = T.pack <$> strOption (long "host" <> metavar "TAG" <> help "host tag in DD-<host> (config.my.hostTag)")
-
 main :: IO ()
 main = do
-  Opts host mode <- execParser opts
+  Opts host mode <- either (\e -> hPutStrLn stderr e >> exitFailure) pure =<< execParser opts
   tz <- getCurrentTimeZone
   today <- localDay . utcToLocalTime tz <$> getCurrentTime
   home <- getHomeDirectory

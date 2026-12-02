@@ -15,6 +15,7 @@ import qualified Data.Text as T
 import qualified Data.Text.Encoding as TE
 import Data.Time
 import FrictionDigest
+import FrictionDigest.Cli
 import Hedgehog hiding (classify)
 import qualified Hedgehog.Gen as Gen
 import qualified Hedgehog.Range as Range
@@ -26,8 +27,24 @@ import Test.Tasty.Golden (goldenVsString)
 import Test.Tasty.HUnit (assertBool, testCase, (@?=))
 import Test.Tasty.Hedgehog (testProperty)
 
+cli :: TestTree
+cli =
+  testGroup
+    "cli"
+    [ testCase "--date alone prints that day (regression: demanded --write)" $
+        parseArgs ["--host", "h", "--date", "2026-11-30"] @?= Just (Right (Opts "h" (PrintDay (Just (fromGregorian 2026 11 30)))))
+    , testCase "no --date prints yesterday" $
+        parseArgs ["--host", "h"] @?= Just (Right (Opts "h" (PrintDay Nothing)))
+    , testCase "--write takes several --date" $
+        parseArgs ["--write", "--date", "2026-11-29", "--host", "h", "--date", "2026-11-30"]
+          @?= Just (Right (Opts "h" (WriteDays [fromGregorian 2026 11 29, fromGregorian 2026 11 30])))
+    , testCase "two --date without --write is refused" $
+        parseArgs ["--host", "h", "--date", "2026-11-29", "--date", "2026-11-30"]
+          @?= Just (Left "without --write, give at most one --date")
+    ]
+
 main :: IO ()
-main = defaultMain (testGroup "friction-digest" [units, streaming, golden, properties])
+main = defaultMain (testGroup "friction-digest" [units, cli, streaming, golden, properties])
 
 day :: Day
 day = fromGregorian 2026 11 19

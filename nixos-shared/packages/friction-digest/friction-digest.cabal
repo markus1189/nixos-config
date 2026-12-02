@@ -14,8 +14,8 @@ common shared
 library
   import:           shared
   hs-source-dirs:   src
-  exposed-modules:  FrictionDigest
-  build-depends:    containers, deepseq, directory, filepath, foldl, lens-aeson, pandoc, pandoc-types, streaming, streaming-bytestring
+  exposed-modules:  FrictionDigest, FrictionDigest.Cli
+  build-depends:    containers, deepseq, directory, filepath, foldl, lens-aeson, optparse-applicative, pandoc, pandoc-types, streaming, streaming-bytestring
 
 executable friction-digest
   import:           shared
