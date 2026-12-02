@@ -11,7 +11,6 @@
     pkgs.myScripts.stuffToday
     pkgs.myScripts.stuffWeek
     pkgs.myScripts.kbIndex
-    pkgs.myScripts.kbRetroScan
     pkgs.myScripts.backupStuff
     # For agents navigating the tree by hand (see AGENTS.md); kb-index
     # needs neither, it pins its own fd.

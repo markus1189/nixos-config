@@ -287,19 +287,6 @@ rec {
           (builtins.readFile ./kb-pages.py)
       );
 
-  # Ledger miner for /mh:retro-week. Was ~/Stuff/.kb/retro-scan.
-  kbRetroScan = writeShellApplication {
-    name = "kb-retro-scan";
-    runtimeInputs = [
-      coreutils
-      gawk
-      gnugrep
-      gnused
-    ];
-    inheritPath = false;
-    text = builtins.readFile ./kb-retro-scan.sh;
-  };
-
   # Mirror ~/Stuff to the gdrive backup; runs on one designated host only.
   # Junk dirs come from the list the Syncthing `stuff` folder uses too.
   backupStuff =

@@ -56,7 +56,8 @@ don't do, name its handle (`VERIFY/trace`).
 
 1. **list**: Could a skill, doc, script or config have made this
    session smoother, or did one mislead? End with a **Friction** list
-   after any TL;DR: the change and why, one line each, file first.
+   after any TL;DR: the change and why, one line each, starting with
+   the file or skill/command it changes, never "somewhere".
    Nothing to change → no list. Subagents never list
 2. **recur**: Friction is how the work went, not what it found or read
 
