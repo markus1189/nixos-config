@@ -74,7 +74,7 @@ All `*Bin` variants create scripts in `/bin/` subdirectory.
 
 ## Adding a New Script
 
-1. **Add dependencies to function parameters** (top of `default.nix`, lines 1-62)
+1. **Add dependencies to function parameters** (the argument set at the top of `default.nix`)
 
 2. **Add script to `rec { }` block** in `default.nix`
 
@@ -92,7 +92,7 @@ All `*Bin` variants create scripts in `/bin/` subdirectory.
    # Or run it directly
    nix run .#myScripts.scriptName
    ```
-   This builds against the repo's pinned nixpkgs with the hosts' overlays — the same derivations the hosts install. Many script writers include automatic linting that runs at build time (Python uses flake8, Lua uses luacheck, Fish/Babashka have syntax checks, writeShellApplication uses shellcheck). Build failures indicate linting issues that must be fixed.
+   This builds against the repo's pinned nixpkgs with the hosts' overlays — the same derivations the hosts install, except scripts that bake in `my.hostTag` (`stuffToday` and those wrapping it), which the flake output builds without one. Many script writers include automatic linting that runs at build time (Python uses flake8, Lua uses luacheck, Fish/Babashka have syntax checks, writeShellApplication uses shellcheck). Build failures indicate linting issues that must be fixed.
 
 5. **Commit:**
    ```bash
