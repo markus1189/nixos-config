@@ -98,6 +98,26 @@
     Install.WantedBy = [ "timers.target" ];
   };
 
+  # llms.txt and INDEX.md are per host (syncthing ignores them), so each
+  # host must build its own; scheduled agents start at llms.txt.
+  systemd.user.services.kb-index = {
+    Unit.Description = "Rebuild ~/Stuff indexes (llms.txt, INDEX.md, .kb/series)";
+    Service = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.myScripts.kbIndex}/bin/kb-index";
+    };
+  };
+
+  systemd.user.timers.kb-index = {
+    Unit.Description = "Hourly ~/Stuff index rebuild";
+    Timer = {
+      OnCalendar = "hourly";
+      OnStartupSec = "0";
+      Persistent = true;
+    };
+    Install.WantedBy = [ "timers.target" ];
+  };
+
   # Failed units, overdue timers, autoUpgrade, disk, memory and a 24h journal
   # error summary into DD-<host>/autogen/autogen-host-health.md; each day's last
   # write stays as that day's snapshot, its Facts block keyed for trends.
