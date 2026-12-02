@@ -127,14 +127,14 @@ let
         Make my next days easier. I read your report for a few minutes
         in the morning.
 
-        - Possible leads: claude code sessions, host health, etc from autogen/
+        - Since your last report (scheduled-agent-warm-start-report.md or
+          scheduled-agent-warm-start-weekly-report.md, whichever is newer,
+          in earlier day dirs' scheduled/; if none, the last 3 days), read
+          the day dirs on all hosts (start at llms.txt): autogen/ (sessions,
+          host health), the other jobs' reports in p1's scheduled/, and my
+          own files. This is input, not the agenda.
         - Looking ahead: dates, deadlines, meetings in the next 7
           days (notes, meeting records, autogen/autogen-calendar-*.md).
-        - What happened in ~/Stuff (start at llms.txt; any host) since
-          your last report (scheduled-agent-warm-start-report.md or
-          scheduled-agent-warm-start-weekly-report.md, whichever is
-          newer, in earlier day dirs' scheduled/; if none, the last 3
-          days) is input, not the agenda.
         - Do the the things that move things the most, and finish
           them: drafts ready to send, diffs ready to apply, tools tested.
         - One opinion: something I'm likely getting wrong, with evidence.
