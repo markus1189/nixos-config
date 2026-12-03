@@ -141,7 +141,7 @@ let
           updated with it). Findings as diffs; never commit or push.
         - Looking ahead: dates, deadlines, meetings in the next 7
           days (notes, meeting records, autogen/autogen-calendar-*.md).
-        - Do the the things that move things the most, and finish
+        - Do the things that move things the most, and finish
           them: drafts ready to send, diffs ready to apply, tools tested.
         - One opinion: something I'm likely getting wrong, with evidence.
         - One line on what you skipped and why.
