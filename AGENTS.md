@@ -12,7 +12,7 @@ p1 and p1g8 are laptops and share `laptop/laptop.nix`.
 | `p1g8/` | `nh os switch` (Markus) | markus | ThinkPad P1 Gen 8 (daily driver) |
 | `nuc/` | nightly `system.autoUpgrade` from GitHub | mediacenter | Home server |
 
-p1's hostname is `nixos-p1`; its flake attr and `my.hostTag` are `p1`, with
+p1's hostname is `nixos-p1`; its flake attr, `my.hostTag` and ssh alias are `p1`, with
 `nixos-p1` aliased in `flake.nix`. For labels, paths and messages (`~/Stuff`
 dirs, digests) use `config.my.hostTag`; `networking.hostName` is right only
 where the real hostname is meant (syncthing device names, git signing keys,
