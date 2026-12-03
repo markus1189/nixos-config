@@ -99,7 +99,13 @@ let
           # The --bg daemon would otherwise die with the oneshot's cgroup.
           KillMode = "process";
           ExecStopPost = "-${pkgs.writeShellScript "${prefix}${name}-notify" ''
-            [ "$EXIT_STATUS" = ${toString skipStatus} ] || ${telegram} "agent ${name} dispatched: $SERVICE_RESULT"
+            # Besides the skip and 0 (claude --bg dispatched), a status is a
+            # preflight crash or claude failing; "dispatched" misreported both.
+            case "$EXIT_STATUS" in
+              ${toString skipStatus}) ;;
+              0) ${telegram} "agent ${name} dispatched: $SERVICE_RESULT" ;;
+              *) ${telegram} "agent ${name} failed: $SERVICE_RESULT, status $EXIT_STATUS" ;;
+            esac
           ''}";
           Environment = [ "SSH_AUTH_SOCK=%t/ssh-agent" ];
         };
