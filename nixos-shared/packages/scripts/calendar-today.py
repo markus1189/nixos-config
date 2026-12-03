@@ -177,6 +177,18 @@ def event_md(ev):
     return "\n".join(out).rstrip() + "\n"
 
 
+def covered_days(ev):
+    """First and last day an event covers. All-day ends are exclusive; a
+    timed event repeats only when it lasts a day or more, so an overnight
+    call is not listed again the next morning."""
+    s, t = when(ev, "start"), when(ev, "end")
+    if not isinstance(s, datetime):
+        return s, max(s, t - timedelta(days=1))
+    if t - s < timedelta(days=1):
+        return s.date(), s.date()
+    return s.date(), (t - timedelta(microseconds=1)).date()
+
+
 def title(account, day, days):
     last = day + timedelta(days=days - 1)
     span = f"{day:%Y-%m-%d %a}"
@@ -187,11 +199,17 @@ def title(account, day, days):
 
 def render(events, day, days, account):
     by_day = {day + timedelta(days=i): [] for i in range(days)}
+    end = day + timedelta(days=days - 1)
     for e in events:
-        s = when(e, "start")
-        # An event begun before the window (multi-day, overnight) opens it.
-        d = max(s.date() if isinstance(s, datetime) else s, day)
-        by_day.setdefault(d, []).append(e)
+        first, last = covered_days(e)
+        # Listed on each day it covers, so a vacation still blocks its last
+        # day; begun before the window, it opens it.
+        d = max(first, day)
+        while True:
+            by_day.setdefault(d, []).append(e)
+            d += timedelta(days=1)
+            if d > min(last, end):
+                break
     o = [title(account, day, days), ""]
     o.append(
         "RSVP: ✓ accepted · ? tentative · ✗ declined · · not answered."
