@@ -128,10 +128,8 @@ streaming =
     , testCase "aiTitle records become titles" $
         classify since0 (lineOf (object ["type" .= ("ai-title" :: Text), "aiTitle" .= ("T" :: Text)])) @?= TitleL "T"
     , testCase "unparseable lines are skipped, never fatal" $ classify since0 "{\"Friction\": not json" @?= SkipL
-    , testCase "summarize stops reading at a headless record" $
-        sumHeadless (runIdentity (summarize since0 (S.each [lineOf headless, error "read past the headless record"]))) @?= True
-    , testCase "a headless session yields no digest entry, even with lists before the marker" $
-        length (digest utc day [("h", summaryOf [lineOf (turnAt "/" (UTCTime day 0) "**Friction**\n- x"), lineOf headless])]) @?= 0
+    , testCase "a phone-app session (entrypoint sdk-cli) is digested like any other" $
+        length (digest utc day [("h", summaryOf [lineOf sdkCli, lineOf (turnAt "/" (UTCTime day 0) "**Friction**\n- x")])]) @?= 1
     , testCase "the IO driver and the pure driver agree on every fixture" $ do
         fs <- fixtureFiles
         forM_ fs $ \f -> do
@@ -140,7 +138,7 @@ streaming =
           io @?= pure'
     ]
   where
-    headless = object ["type" .= ("user" :: Text), "entrypoint" .= ("sdk-cli" :: Text)]
+    sdkCli = object ["type" .= ("user" :: Text), "entrypoint" .= ("sdk-cli" :: Text)]
 
 -- Golden ----------------------------------------------------------------------
 

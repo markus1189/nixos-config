@@ -1,5 +1,11 @@
 # Friction 2026-11-19 · testhost
 
+## 08:00 · cccc0000
+`cccc0000-0000-0000-0000-000000000000` · `~`
+
+**Friction**
+- phone-app session, included
+
 ## 09:00 · bbbb0000
 `bbbb0000-0000-0000-0000-000000000000` · `~/Stuff`
 

@@ -67,7 +67,6 @@ data Line
   = TitleL !Text
   | TurnL !Turn
   | DriftL -- a main-thread assistant record mentioning Friction that does not decode: format drift
-  | HeadlessL -- scheduled agents and -p runs ("sdk-cli"): the whole session is skipped
   | SkipL
   deriving (Eq, Show)
 
@@ -78,7 +77,6 @@ data Summary = Summary
   { sumTitle :: Maybe Text -- the last aiTitle
   , sumTurns :: [Turn] -- in file order
   , sumDrift :: Int
-  , sumHeadless :: Bool
   }
   deriving (Eq, Show)
 
@@ -107,7 +105,6 @@ classify since l = classifyWith (`contains` l) since l
 -- @since@ are dropped before pandoc sees them.
 classifyWith :: (B.ByteString -> Bool) -> UTCTime -> B.ByteString -> Line
 classifyWith mayContain since l
-  | mayContain "sdk-cli", Just v <- dec, has (key "entrypoint" . _String . only "sdk-cli") v = HeadlessL
   | mayContain "aiTitle", Just t <- dec ^? _Just . key "aiTitle" . _String = TitleL t
   | mayContain "Friction", Just v <- dec, isMainAssistant v, any ("Friction" `T.isInfixOf`) (textsOf v) = case v ^? key "timestamp" . _JSON of
       Nothing -> DriftL
@@ -132,15 +129,9 @@ summaryFold =
     <$> L.handles _TitleL L.last
     <*> L.handles _TurnL L.list
     <*> L.handles _DriftL L.length
-    <*> pure False -- 'summarize' sets it: a headless line ends the read
 
--- | A headless record ends the read: its session is discarded anyway, so the rest
--- of the file is never pulled.
 summarize :: Monad m => UTCTime -> Stream (Of B.ByteString) m r -> m Summary
-summarize since ls = do
-  s :> rest <- L.purely S.fold summaryFold (S.break (has _HeadlessL) (S.map (classify since) ls))
-  headless <- either (const False) (const True) <$> S.next rest
-  pure s {sumHeadless = headless}
+summarize since = L.purely S.fold_ summaryFold . S.map (classify since)
 
 -- | Memory is bounded by the longest line, not the file.
 summarizeFile :: UTCTime -> FilePath -> IO Summary
@@ -224,9 +215,7 @@ frictionListsWith precheck t
 -- Pure core -----------------------------------------------------------------------
 
 session :: TimeZone -> Day -> Text -> Summary -> Maybe Session
-session tz d s sm
-  | sumHeadless sm = Nothing
-  | otherwise = Session s (sumTitle sm) firstCwd . fmap snd <$> nonEmpty found'
+session tz d s sm = Session s (sumTitle sm) firstCwd . fmap snd <$> nonEmpty found'
   where
     local = utcToLocalTime tz . ts
     onDay = filter ((== d) . localDay . local) (sumTurns sm)
