@@ -46,7 +46,7 @@ questions unless the script exits 3.
 |---|---|---|
 | 1 | error, message says why | `pass … failed`: the gpg key is locked; tell the user to unlock it at the desktop (or over phone-tunnel) and stop. Network/feed errors: retry once, then report. |
 | 2 | no transcript | next step in 3 |
-| 3 | needs a choice | several episodes match → rerun with `--uuid` if the request decides it, else ask with the printed list. No iTunes match → rerun with `--feed` from the candidates, or find the feed URL on the show's site. |
+| 3 | needs a choice | several episodes match → rerun with `--uuid` if the request decides it, else ask with the printed list. No candidate feed holds the episode (all are tried) → find the feed URL on the show's site, rerun with `--feed`. |
 
 **Script Execution:** Always invoke scripts by absolute path: resolve `./scripts/` against
 this SKILL.md's directory. All scripts use Nix shebangs, so no dependency installation is

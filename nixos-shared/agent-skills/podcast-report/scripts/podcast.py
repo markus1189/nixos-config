@@ -65,12 +65,30 @@ def itunes_lookup(title):
             time.sleep(5 * (attempt + 1))
     else:
         die("iTunes search keeps failing (rate limit?); pass the feed with --feed URL")
-    hit = next((x for x in results if norm(x.get("collectionName")) == norm(title)), None)
-    if not hit or not hit.get("feedUrl"):
-        print(f"no exact iTunes match with a feed for {title!r}; rerun with --feed URL. Candidates:\n"
-              + "\n".join(f"  {x.get('collectionName')}  {x.get('feedUrl')}" for x in results), file=sys.stderr)
-        sys.exit(3)
-    return hit
+    # Pocket Casts and iTunes can name a show differently (Pocket Casts' "Lenny's Newsletter"
+    # has no iTunes feed by that name), so every candidate with a feed goes on, exact name first.
+    results = [x for x in results if x.get("feedUrl")]
+    return sorted(results, key=lambda x: norm(x.get("collectionName")) != norm(title))
+
+
+def find_in_feeds(hits, ep, fetch):
+    """First (hit, item, how) whose feed holds ep, else None. fetch(url) -> feed bytes."""
+    for hit in hits:
+        try:
+            items = ET.fromstring(fetch(hit["feedUrl"])).findall("./channel/item")
+        except (requests.RequestException, ET.ParseError) as ex:
+            print(f"skipping feed {hit['feedUrl']}: {ex}", file=sys.stderr)
+            continue
+        item, how = match_item(items, ep)
+        if item is not None:
+            return hit, item, how
+    return None
+
+
+def fetch_feed(url):
+    r = requests.get(url, headers=UA, timeout=60)
+    r.raise_for_status()
+    return r.content
 
 
 def match_item(items, ep):
@@ -102,14 +120,18 @@ def cmd_episode(args):
     pc = PocketCasts()
     ep, why, alternatives = choose(pc.history(), args.show, args.title, args.uuid)
     show = ep["podcastTitle"]
-    hit = None if args.feed else itunes_lookup(show)
-    feed_url = args.feed or hit["feedUrl"]
-    genres = hit.get("genres", []) if hit else []
-    feed = requests.get(feed_url, headers=UA, timeout=60)
-    feed.raise_for_status()
-    item, how = match_item(ET.fromstring(feed.content).findall("./channel/item"), ep)
-    if item is None:
-        die(f"episode {ep['title']!r} not found in feed {feed_url}")
+    hits = [{"feedUrl": args.feed}] if args.feed else itunes_lookup(show)
+    found = find_in_feeds(hits, ep, fetch_feed)
+    if found is None and args.feed:
+        die(f"episode {ep['title']!r} not found in feed {args.feed}")
+    if found is None:
+        print(f"episode {ep['title']!r} is in no iTunes feed found for {show!r}; rerun with --feed URL. "
+              "Candidates:\n" + "\n".join(f"  {x.get('collectionName')}  {x['feedUrl']}" for x in hits),
+              file=sys.stderr)
+        sys.exit(3)
+    hit, item, how = found
+    feed_url = hit["feedUrl"]
+    genres = hit.get("genres", [])
 
     bookmarks = {b["time"]: b.get("title") for b in pc.bookmarks(ep["uuid"])}
     # Whether the history entry's own `bookmarks` field ever fills is unverified; merge it in.
@@ -135,8 +157,9 @@ def cmd_episode(args):
         "alternatives": alternatives,
         "genres": genres,
         # null with --feed: no iTunes genres to judge by.
-        "fiction": any("Fiction" in g for g in genres) if hit else None,
+        "fiction": None if args.feed else any("Fiction" in g for g in genres),
         "feed_url": feed_url,
+        "itunes_show": hit.get("collectionName"),
         "page_url": item.findtext("link"),
         "guid": (item.findtext("guid") or "").strip(),
         "audio_url": item.find("enclosure").get("url"),

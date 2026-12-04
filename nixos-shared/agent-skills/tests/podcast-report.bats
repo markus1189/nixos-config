@@ -106,3 +106,21 @@ print([t.get('type') for t in p.pi_all(ITEMS[1], 'transcript')], [x.text for x i
     run py "print(p.choose.__module__)"
     assert_output "pocketcasts"
 }
+
+@test "feeds: a candidate under another name is tried when the first feed lacks the episode" {
+    run py "feeds = {'a': b'<rss><channel><item><title>Other</title><enclosure url=\"https://x/o.mp3\"/></item></channel></rss>',
+         'b': open(FIX + '/feed.xml', 'rb').read()}
+hits = [{'feedUrl': 'a', 'collectionName': 'Exact'}, {'feedUrl': 'b', 'collectionName': 'Renamed'}]
+hit, item, how = p.find_in_feeds(hits, {'url': 'https://cdn.example.com/show/ep249.mp3', 'title': 'x'}, feeds.__getitem__)
+print(hit['collectionName'], how)"
+    assert_success
+    assert_output "Renamed exact"
+}
+
+@test "feeds: a broken feed is skipped, no match anywhere gives None" {
+    run py "feeds = {'a': b'not xml', 'b': open(FIX + '/feed.xml', 'rb').read()}
+print(p.find_in_feeds([{'feedUrl': 'a'}, {'feedUrl': 'b'}], {'url': 'https://nowhere/x.mp3', 'title': 'nope'}, feeds.__getitem__))"
+    assert_success
+    assert_line --partial "skipping feed a:"
+    assert_line "None"
+}
