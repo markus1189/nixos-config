@@ -270,12 +270,12 @@ def test_cost_state_wins_over_usage(tmp_path):
     assert "$1.50" in sd.card(s)
 
 
-def test_headless_only_from_entrypoint(tmp_path):
-    typed = Transcript().user(
-        0, "hi", promptSource="sdk"
-    )  # a message sent into an interactive session
-    assert not parsed(tmp_path, typed)["headless"]
-    assert parsed(tmp_path, Transcript(entrypoint="sdk-cli").user(0, "hi"))[
+def test_headless_only_from_bg_session(tmp_path):
+    phone = Transcript(entrypoint="sdk-cli").user(
+        0, "hi", promptSource="sdk", clientPlatform="android"
+    )
+    assert not parsed(tmp_path, phone)["headless"]
+    assert parsed(tmp_path, Transcript().user(0, "hi", sessionKind="bg"))[
         "headless"
     ]
 

@@ -204,9 +204,9 @@ def parse(path):
             s["model_usage"] = r.get("modelUsage") or s["model_usage"]
         if t not in ("user", "assistant") or r.get("isSidechain"):
             continue
-        # promptSource 'sdk' also marks messages sent into an interactive
-        # session: not a signal.
-        s["headless"] |= r.get("entrypoint") == "sdk-cli"
+        # Scheduled agents start via `claude --bg` and record entrypoint cli;
+        # entrypoint sdk-cli is the phone app, typed by hand.
+        s["headless"] |= r.get("sessionKind") == "bg"
         s["cwd"] = r.get("cwd") or s["cwd"]
         s["branch"] = r.get("gitBranch") or s["branch"]
         msg = r.get("message") or {}
@@ -673,10 +673,10 @@ def quick(ss):
 LEGEND = """<details><summary>How to read this</summary>
 
 - `### HH:MM · project · title`: one Claude Code session, by start time; it
-  stays on its start day even when resumed later. ⏱ = started by a script
-  (headless), not typed. **[open]** = ended on a prompt with no reply
-  (interrupted or still running). **[unpushed]** = one of its commits is on
-  a local branch but no remote one.
+  stays on its start day even when resumed later. ⏱ = a scheduled agent
+  (`claude --bg` from a timer), not typed. **[open]** = ended on a prompt
+  with no reply (interrupted or still running). **[unpushed]** = one of its
+  commits is on a local branch but no remote one.
 - The line under it: Claude Code session ID · working dir · active time (gaps
   over 5 min left out) · cost (recorded costs include subagents; `~` =
   estimated from tokens, `+ subagents` = their share missing) · input tokens
