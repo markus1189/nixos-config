@@ -199,6 +199,10 @@ in
       # A top-level effortLevel in user settings only applies to a few
       # legacy models; newer ones read the per-model key (as /effort writes).
       modelSettings.opus.effortLevel = "low";
+      # What the 2.1.334 "Autocompact now defaults to 400k" dialog writes
+      # (it can't: settings.json is read-only). Only valid per model; a
+      # top-level "auto" is silently dropped (schema: int, .catch(undefined)).
+      modelSettings.opus.autoCompactWindow = "auto";
       viewMode = "verbose";
       showThinkingSummaries = true;
       alwaysThinkingEnabled = true;
