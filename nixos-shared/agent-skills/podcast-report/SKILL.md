@@ -12,7 +12,8 @@ questions unless the script exits 3.
 
 ## Pipeline
 
-1. **Resolve.** `./scripts/podcast.py episode -o WORK`, `WORK` = a new dir in the scratchpad.
+1. **Resolve.** `./scripts/podcast.py episode -o WORK`, `WORK` = a new dir in the session's
+   scratchpad, else from `mktemp -d`.
    Any hint in the request wins: show/title words → `--show S` and/or `--title T` (substrings);
    a topic or guest → pick from `./scripts/pocketcasts.py history`, then `--uuid`. The user often
    hears several episodes in a row and wants only one of them. Only with no
