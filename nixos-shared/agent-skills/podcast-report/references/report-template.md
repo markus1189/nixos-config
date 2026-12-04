@@ -8,7 +8,7 @@ Target length: 1,300–2,000 words total. Readers open this on a phone: short li
 except where stated.
 
 Links: print one only if you opened it; else mark it "(search result)". Unresolved → "not found".
-openai.com and sec.gov answer 403: say so, don't guess the content.
+sec.gov answers 403: say so, don't guess the content.
 
 Timestamps are `HH:MM:SS` from the transcript. If `transcript` reported `"timestamps": false`,
 write `~HH:MM:SS` where the chunk or section start gives an estimate, and omit them otherwise.
