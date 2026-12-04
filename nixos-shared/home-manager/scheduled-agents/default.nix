@@ -135,7 +135,9 @@ let
 
         - Since your last report (scheduled-agent-warm-start-report.md or
           scheduled-agent-warm-start-weekly-report.md, whichever is newer,
-          in earlier day dirs' scheduled/; if none, the last 3 days), read
+          in earlier day dirs' scheduled/; if none, the last 3 days;
+          it ends at that report's **Window:** line, not its mtime, which
+          my edits move; start yours with one), read
           the day dirs on all hosts (start at llms.txt): autogen/ (sessions,
           host health), the other jobs' reports in p1's scheduled/, and my
           own files. This is input, not the agenda.
@@ -146,7 +148,9 @@ let
           pick up any loose end (TODO, half-done change, a doc not
           updated with it). Findings as diffs; never commit or push.
         - Looking ahead: dates, deadlines, meetings in the next 7
-          days (notes, meeting records, autogen/autogen-calendar-*.md).
+          days (notes, meeting records, autogen/autogen-calendar-*.md,
+          ~/Syncthing/remind/: abfallkalender.rem fires the day before
+          the collection).
         - Do the things that move things the most, and finish
           them: drafts ready to send, diffs ready to apply, tools tested.
         - One opinion: something I'm likely getting wrong, with evidence.
@@ -221,7 +225,9 @@ let
         files (in each day dir's scheduled/) and everything else in
         ~/Stuff since your last report
         (scheduled-agent-warm-start-weekly-report.md in earlier day
-        dirs' scheduled/; if none, the last 7 days). If no daily ran this
+        dirs' scheduled/; if none, the last 7 days; it ends at that
+        report's **Window:** line, not its mtime; start yours with
+        one). If no daily ran this
         morning, also cover what happened since the newest daily report.
 
         You see this machine, the web and ~/Stuff only. A deliverable
