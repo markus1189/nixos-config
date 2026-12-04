@@ -13,7 +13,6 @@
   services = {
     earlyoom = {
       enable = true;
-      enableDebugInfo = true;
 
       # ~10 % of 62 G = ~6.2 G MemAvailable -> SIGTERM the biggest process.
       # freeMemKillThreshold is left unset: earlyoom derives SIGKILL as
