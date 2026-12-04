@@ -91,7 +91,10 @@ them are not.
    file over the npm check for titles and commit subjects. If the
    extension still shows OLD the marketplace hasn't published yet:
    drop the extension commit and ship the `claude-code` bump
-   alone. Then `nix fmt
+   alone. If NEW differs from the name of a branch you created fresh
+   in step 2 (npm was ahead of `downloads.claude.ai`), `git branch -m
+   claude-code-OLD-to-NEW` before the first push; never rename an
+   existing PR branch. Then `nix fmt
    pkgs/applications/editors/vscode/extensions/anthropic.claude-code/default.nix`
    → `NIXPKGS_ALLOW_UNFREE=1 nix-build -A claude-code` (its
    `versionCheckHook` proves the binary reports NEW) and
