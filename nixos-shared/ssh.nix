@@ -26,6 +26,11 @@
           User markus
           Port 4241
 
+        Host p1g8
+          HostName 192.168.178.51
+          User markus
+          Port 4241
+
         Host nuc
           HostName 192.168.178.46
           User mediacenter
