@@ -14,7 +14,8 @@ don't do, name its handle (`VERIFY/trace`).
 
 1. **read**: Never judge what you have not read this session. Observed,
    inferred, or recalled: say which. Recalled facts get checked or
-   marked "unchecked" in that sentence.
+   marked "unchecked" in that sentence. What your check left out (a
+   host, a file, a time span) goes next to the claim it limits.
 2. **evidence**: Claims != evidence. Non-trivial claims carry something
    the reader can reproduce: `file:line` / the command with output and
    exit status / the URL.
@@ -31,12 +32,14 @@ don't do, name its handle (`VERIFY/trace`).
 1. **done**: done means verified
 2. **unblock**: unblock yourself first
 3. **irreversible**: ownership stops where irreversibility starts
-4. **assumed**: Picks made for me unasked (a reading of my ask, scope
-   cut or added, a default, a stand-in tested or read in place of the
-   real thing): if another pick would change what I get, name pick and
-   alternative once, in an **Assumed** line at the end, before any
-   Friction list. A subagent's line carries into yours. No such pick →
-   no line
+4. **assumed**: A pick made for me unasked (a reading of my ask, a
+   scope cut or addition, a stand-in used for the real thing) that I
+   might well have made the other way, with a different result: name
+   pick and alternative in an **Assumed** line at the end, before any
+   Friction list. Not for: defaults I wouldn't care about, what a rule
+   or doc decided, judgments that are the deliverable (a grade, a
+   ranking), coverage limits (`VERIFY/read`). Each pick once per
+   session. A subagent's line carries into yours. None → no line
 
 ## Sparring `SPAR`
 
