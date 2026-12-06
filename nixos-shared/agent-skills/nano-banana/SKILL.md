@@ -26,7 +26,7 @@ The script handles the API key (`pass api/openrouter/image-editing`), SSE stream
 
 - `-a, --aspect` — `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`. Flash-only adds `1:4`, `4:1`, `1:8`, `8:1`.
 - `-s, --size` — `1K` (default), `2K`, `4K`. Flash-only adds `0.5K`.
-- `-i, --image FILE` — input image for editing/blending; repeatable. Pro accepts up to 5 (identity preservation across subjects).
+- `-i, --image FILE` — input image for editing/blending; repeatable. Pro accepts up to 5 (identity preservation across subjects). An edit redraws the whole image (no mask): parts the prompt didn't mention can change too, so name what must stay. Flash answers JPEG even for `-o x.png` (the script warns and keeps the bytes): pin `.jpg` for flash.
 
 The script validates aspect/size against the chosen model and rejects unsupported combos before hitting the API.
 
