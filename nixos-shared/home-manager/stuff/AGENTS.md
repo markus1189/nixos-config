@@ -40,7 +40,7 @@ Change it there and rebuild; an edit here cannot stick.
   - Append dated lines to `## Log`, nothing else: `- YYYY-MM-DD <what> → <your output's path
     below ~/Stuff>`. Any change above the log is a diff next to your other output
   - Every lead, option or source you add carries its URL
-  - `Pace` is when to look: `weekly` on every weekly run, `monthly` once the newest log line
+  - `Pace` is when to look: `daily` on every daily run, `weekly` on every weekly run, `monthly` once the newest log line
     (its date, not the file's mtime) is 3+ weeks old, `on news` only when something new
     turned up. No Pace: only when your task touches the topic. Log every look, also one that
     found nothing

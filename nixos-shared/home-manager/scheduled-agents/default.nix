@@ -151,6 +151,8 @@ let
           days (notes, meeting records, autogen/autogen-calendar-*.md,
           ~/Syncthing/remind/: abfallkalender.rem fires the day before
           the collection).
+        - Threads with `Pace: daily` in ~/Stuff/threads/: work each one
+          (state, dates, next step) and log the look.
         - Do the things that move things the most, and finish
           them: drafts ready to send, diffs ready to apply, tools tested.
         - One opinion: something I'm likely getting wrong, with evidence.
