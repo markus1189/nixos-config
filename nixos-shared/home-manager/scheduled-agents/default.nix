@@ -56,11 +56,9 @@ let
           exit ${toString skipStatus}
         fi
       '';
-      fullPrompt = prompt + lib.optionalString (preflight != null) ''
-
-        Preflight output:
-        @PREFLIGHT@
-      '' + ''
+      # The heading goes in only with output: friction-triage's preflight
+      # prints nothing, and an empty block reads as lost input.
+      fullPrompt = prompt + lib.optionalString (preflight != null) "@PREFLIGHT@" + ''
 
         Also write your final answer to
         $(stuff-today --default)/scheduled/${prefix}${name}-report.md.
@@ -85,7 +83,9 @@ let
                 [ -n "$fails" ] && ${telegram} "agent ${name}: $fails"
                 [ "$rc" -eq 0 ] || exit "$rc"
                 prompt=${lib.escapeShellArg fullPrompt}
-                exec ${claude} ${flags} "''${prompt/@PREFLIGHT@/"$out"}"
+                block=""
+                [ -n "$out" ] && block=$'\nPreflight output:\n'"$out"$'\n'
+                exec ${claude} ${flags} "''${prompt/@PREFLIGHT@/"$block"}"
               '')
           )}";
           # The prompt points the agent into this dir; whether claude's Write
