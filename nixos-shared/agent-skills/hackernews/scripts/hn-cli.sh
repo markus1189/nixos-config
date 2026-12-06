@@ -76,10 +76,12 @@ Story Options:
   --hot             Only show 'hot' stories (${FLAME} score >= ${SCORE_HOT_THRESHOLD} or comments >= ${COMMENT_HOT_THRESHOLD})
 
 Search Options:
-  -s, --search QUERY  Search for QUERY; exact words, every word required
+  -s, --search QUERY  Search for QUERY; exact words, every word required. "" matches
+                      everything, allowed with --since or --until (a missed day)
   --in WHAT           'stories' (default) or 'comments' (hit, its story, link)
   --sort MODE         Sort search results: 'date' (default) or 'popular'
   --since WHEN        Only items created at/after WHEN ('date -d' syntax: "1 year ago")
+  --until WHEN        Only items created before WHEN
   --min-points N      Stories with at least N points
   --title-only        Match the story title only, not URL or text
   --fuzzy             Allow typos (Algolia default; "arc42" then also hits "abc42")
@@ -118,6 +120,7 @@ Examples:
   ${0##*/} -s "nix" 50                     # Search Nix stories, show 50 results
   ${0##*/} -s arc42 --in comments          # Comments mentioning arc42
   ${0##*/} -s architecture --title-only --since "1 year ago" --min-points 50
+  ${0##*/} -s "" --since "yesterday 00:00" --until "today 00:00" --sort popular 50
 EOF
 }
 
@@ -617,12 +620,14 @@ fetch_and_format_story() {
 
 # Search stories or comments via Algolia
 # Args: query, limit, sort_mode (date|popular), scope (stories|comments),
-#       since (epoch; 0 = any time), min_points (0 = any), title_only, fuzzy, compact (true|false)
+#       since (epoch; 0 = any time), min_points (0 = any), title_only, fuzzy, compact (true|false),
+#       until (epoch; 0 = no end)
 #
 # Exact by default: Algolia's typo tolerance turned "arc42" into hits for the
 # user "abc42" — 7 of 58 story hits and 2 of 100 comment hits were on topic.
 search_stories() {
     local query=$1 limit=$2 sort_mode=$3 scope=$4 since=$5 min_points=$6 title_only=$7 fuzzy=$8 compact=$9
+    local until=${10:-0}
 
     local endpoint="search_by_date" order="by date"
     if [[ "$sort_mode" == "popular" ]]; then
@@ -646,7 +651,11 @@ search_stories() {
     local -a filters=() notes=()
     if ((since > 0)); then
         filters+=("created_at_i>=${since}")
-        notes+=("since $(date -u -d "@${since}" +%Y-%m-%d)")
+        notes+=("since $(date -d "@${since}" "+%Y-%m-%d %H:%M %Z")")
+    fi
+    if ((until > 0)); then
+        filters+=("created_at_i<${until}")
+        notes+=("until $(date -d "@${until}" "+%Y-%m-%d %H:%M %Z")")
     fi
     if ((min_points > 0)); then
         filters+=("points>=${min_points}")
@@ -895,6 +904,7 @@ HOT_FILTER=false
 DEPTH_SET=false
 MAXN_SET=false
 SINCE=""
+UNTIL=""
 SEARCH_IN="stories"
 MIN_POINTS=0
 TITLE_ONLY=false
@@ -936,7 +946,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         -s|--search)
             MODE="search"
-            if [[ -z "${2:-}" ]]; then
+            if (($# < 2)); then
                 echo "Error: --search requires a query string" >&2
                 exit 1
             fi
@@ -985,6 +995,14 @@ while [[ $# -gt 0 ]]; do
             SINCE="$2"
             shift 2
             ;;
+        --until)
+            if [[ -z "${2:-}" ]]; then
+                echo "Error: --until requires a time (e.g. \"2026-10-08 07:40\")" >&2
+                exit 1
+            fi
+            UNTIL="$2"
+            shift 2
+            ;;
         --in)
             if [[ "${2:-}" != "stories" && "${2:-}" != "comments" ]]; then
                 echo "Error: --in must be 'stories' or 'comments'" >&2
@@ -1031,6 +1049,11 @@ if [[ -n "$SINCE" ]] && ! SINCE_EPOCH=$(date -d "$SINCE" +%s 2>/dev/null); then
     echo "Error: --since: cannot parse time '$SINCE'" >&2
     exit 1
 fi
+UNTIL_EPOCH=0
+if [[ -n "$UNTIL" ]] && ! UNTIL_EPOCH=$(date -d "$UNTIL" +%s 2>/dev/null); then
+    echo "Error: --until: cannot parse time '$UNTIL'" >&2
+    exit 1
+fi
 
 # Validate arguments based on mode
 if [[ "$MODE" == "comments" ]]; then
@@ -1072,8 +1095,8 @@ elif [[ "$MODE" == "delta" ]]; then
     fi
     show_delta "$DELTA_FILE" "$STORY_COUNT"
 elif [[ "$MODE" == "search" ]]; then
-    if [[ -z "$SEARCH_QUERY" ]]; then
-        echo "Error: Search query cannot be empty" >&2
+    if [[ -z "$SEARCH_QUERY" ]] && ((SINCE_EPOCH == 0 && UNTIL_EPOCH == 0)); then
+        echo "Error: Search query cannot be empty without --since or --until" >&2
         exit 1
     fi
     if ! [[ "$STORY_COUNT" =~ ^[0-9]+$ ]] || ((STORY_COUNT < 1 || STORY_COUNT > 100)); then
@@ -1089,7 +1112,7 @@ elif [[ "$MODE" == "search" ]]; then
         exit 1
     fi
     search_stories "$SEARCH_QUERY" "$STORY_COUNT" "$SEARCH_SORT" "$SEARCH_IN" \
-        "$SINCE_EPOCH" "$MIN_POINTS" "$TITLE_ONLY" "$FUZZY" "$COMPACT"
+        "$SINCE_EPOCH" "$MIN_POINTS" "$TITLE_ONLY" "$FUZZY" "$COMPACT" "$UNTIL_EPOCH"
 else
     if ! [[ "$STORY_COUNT" =~ ^[0-9]+$ ]] || ((STORY_COUNT < 1 || STORY_COUNT > 500)); then
         echo "Error: COUNT must be a number between 1 and 500" >&2

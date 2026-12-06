@@ -132,9 +132,9 @@ thread_fixture() {
 
 @test "search: filters become one numericFilters param plus title restriction" {
     answer algolia-search search-empty.json
-    run hn -s architecture --since @1700000000 --min-points 50 --title-only
+    TZ=UTC run hn -s architecture --since @1700000000 --min-points 50 --title-only
     assert_success
-    assert_output --partial "since 2023-11-14 · points >= 50 · title only"
+    assert_output --partial "since 2023-11-14 22:13 UTC · points >= 50 · title only"
     run cat "$FAKE_CURL_LOG"
     assert_output --partial "numericFilters=created_at_i>=1700000000,points>=50"
     assert_output --partial "restrictSearchableAttributes=title"
@@ -170,6 +170,19 @@ thread_fixture() {
     assert_failure
     assert_output --partial "--title-only works only on stories"
     [ ! -s "$FAKE_CURL_LOG" ]
+}
+
+@test "search: an empty query needs a time window, which becomes one numericFilters param" {
+    run hn -s ""
+    assert_failure
+    assert_output --partial "cannot be empty without --since or --until"
+    [ ! -s "$FAKE_CURL_LOG" ]
+    answer algolia-search search-empty.json
+    TZ=UTC run hn -s "" --since @1700000000 --until @1700086400
+    assert_success
+    assert_output --partial "since 2023-11-14 22:13 UTC · until 2023-11-15 22:13 UTC"
+    run cat "$FAKE_CURL_LOG"
+    assert_output --partial "numericFilters=created_at_i>=1700000000,created_at_i<1700086400"
 }
 
 @test "search: no hits explains that matching is exact" {

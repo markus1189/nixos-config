@@ -16,6 +16,7 @@ Top stories, search over stories and comments, and full comment threads, through
 ./scripts/hn-cli.sh -s arc42 --in comments   # comments: each hit with its story [id] and a link
 ./scripts/hn-cli.sh -s arc42 --in comments --compact  # one line per hit, for wide scans
 ./scripts/hn-cli.sh -s architecture --title-only --since "1 year ago" --min-points 50
+./scripts/hn-cli.sh -s "" --since "yesterday 00:00" --until "today 00:00" --sort popular 50  # a missed day
 ./scripts/hn-cli.sh -t ID                    # whole thread, one request, 300 comments
 ./scripts/hn-cli.sh -t ID -n 800             # bigger budget
 ./scripts/hn-cli.sh -t ID --since "2026-10-08 07:40"  # only newer comments; ancestors as one-line context
