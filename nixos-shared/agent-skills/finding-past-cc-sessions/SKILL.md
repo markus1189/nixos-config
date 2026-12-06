@@ -18,8 +18,9 @@ conversation. Keep the reply tight so the parent's context stays clean:
 - Return the top 1–3 matches: UUID (or 8-char prefix), title, cwd, date.
 - Add a one-line gist per match — *why* it matches the query.
 - Include `cc-show` excerpts only when the parent explicitly asked to *read*
-  a session. Otherwise hand back UUIDs and let the parent request
-  `cc-show UUID` itself.
+  a session. Otherwise hand back UUIDs and the command to read one, by its
+  full path: `cc-show` is not on PATH, so a bare `cc-show UUID` fails in the
+  parent with "command not found".
 - Do not paste raw TSV, full transcripts, or the entire hit list. Filter,
   summarize, hand back UUIDs.
 
