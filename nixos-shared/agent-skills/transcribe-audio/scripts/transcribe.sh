@@ -3,8 +3,8 @@
 # shellcheck shell=bash
 set -euo pipefail
 
-# Transcribe audio files using Gemini 4 Argon via OpenRouter
-# Usage: transcribe.sh [-o OUTPUT.md] <audio-file> [prompt]
+# Transcribe audio files using Gemini 4 Argon via Requesty EU, falling back to OpenRouter
+# Usage: transcribe.sh [-o OUTPUT.md] [--via requesty|openrouter] <audio-file> [prompt]
 #
 # Long recordings (> CHUNK_THRESHOLD_SEC) are automatically split into chunks,
 # transcribed in parallel, and reassembled. For chunked recordings the script
@@ -25,7 +25,14 @@ readonly CHUNK_MARKER='<!-- chunked transcript: no summary included; the agent s
 
 # 3.6/3.8-flash cost a third but collapsed the speaker turns into a few long
 # unlabelled blocks in 3 of 5 runs on a 23-min meeting; argon: 0 of 3.
-readonly MODEL="google/gemini-4-argon"
+readonly REQUESTY_MODEL="vertex/gemini-4-argon@eu"
+readonly OPENROUTER_MODEL="google/gemini-4-argon"
+# Requesty drops an input_audio part without an error and the model then
+# invents a transcript (a 4 s clip came back as 4 min about Madrid and Tokyo).
+# Expected prompt tokens: the prompt text (default prompt: 4.0 chars per token,
+# /4.5 is the floor) plus the audio (~26 tokens/s measured on espeak
+# speech, 2026-12); a response under that floor never saw the audio.
+readonly MIN_AUDIO_TOKENS_PER_SEC=15
 
 # Default prompt: transcript + summary, used for short (single-shot) files.
 readonly DEFAULT_PROMPT='You are an expert audio transcriber. Transcribe the provided audio accurately and provide a useful summary.
@@ -80,6 +87,8 @@ Options:
                 transcript goes to stdout.
   -c CONTEXT    Participant names, roles and terms, appended to whichever
                 prompt is used, on every chunk.
+  --via BACKEND requesty or openrouter only, no fallback. Default: Requesty
+                EU, then OpenRouter for any request Requesty fails.
 
 Examples:
   $SCRIPT_NAME meeting.mp3
@@ -102,6 +111,7 @@ error_exit() {
 # Accept -o/--output anywhere; keep positional FILE [PROMPT] backward-compatible.
 OUTPUT_PATH=""
 CONTEXT=""
+VIA=""
 POSITIONAL=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -113,6 +123,10 @@ while [[ $# -gt 0 ]]; do
     -c|--context)
       [[ $# -ge 2 ]] || error_exit "-c requires an argument"
       CONTEXT="$2"; shift 2 ;;
+    --via)
+      [[ $# -ge 2 ]] || error_exit "--via requires an argument"
+      [[ "$2" == requesty || "$2" == openrouter ]] || error_exit "--via must be requesty or openrouter"
+      VIA="$2"; shift 2 ;;
     --) shift; while [[ $# -gt 0 ]]; do POSITIONAL+=("$1"); shift; done ;;
     -*) error_exit "Unknown option: $1" ;;
     *) POSITIONAL+=("$1"); shift ;;
@@ -150,35 +164,53 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 # transcribe_one appends here; totals are summed after all requests finish.
 readonly USAGE_FILE="$WORK_DIR/usage.jsonl"
 
-# Get API key
-if ! OPENROUTER_API_KEY="$(pass api/openrouter/transcribe 2>"$WORK_DIR/pass.err")"; then
-  error_exit "Failed to retrieve API key from pass (api/openrouter/transcribe): $(cat "$WORK_DIR/pass.err")"
-fi
-[[ -n "$OPENROUTER_API_KEY" ]] || error_exit "API key is empty"
+if [[ -n "$VIA" ]]; then BACKENDS=("$VIA"); else BACKENDS=(requesty openrouter); fi
+
+# Keys are read up front (not per chunk) so parallel chunks don't race pass/gpg.
+# A backend whose key is missing is dropped; fail only if none is left.
+declare -A API_KEY=()
+declare -A KEY_PATH=([requesty]=api/requesty/playground [openrouter]=api/openrouter/transcribe)
+for b in "${BACKENDS[@]}"; do
+  if k="$(pass "${KEY_PATH[$b]}" 2>"$WORK_DIR/pass.err")" && [[ -n "$k" ]]; then
+    API_KEY[$b]="$k"
+  else
+    echo "No key for $b (pass ${KEY_PATH[$b]}): $(cat "$WORK_DIR/pass.err")" >&2
+  fi
+done
+(( ${#API_KEY[@]} > 0 )) || error_exit "No API key available for: ${BACKENDS[*]}"
 
 readonly BASENAME="$(basename "$FILE")"
 
 # --- Helpers ------------------------------------------------------------------
 
-# auth_curl [curl args...]: curl with the Authorization header fed as a config
-# on stdin, so the API key never shows up in argv (ps)
+# auth_curl <backend> [curl args...]: curl with the Authorization header fed as
+# a config on stdin, so the API key never shows up in argv (ps)
 auth_curl() {
-  printf 'header = "Authorization: Bearer %s"\n' "$OPENROUTER_API_KEY" | curl -K - "$@"
+  local backend="$1"; shift
+  printf 'header = "Authorization: Bearer %s"\n' "${API_KEY[$backend]}" | curl -K - "$@"
 }
 
-# curl_with_retry <payload_file> <response_out>
+endpoint() {
+  case "$1" in
+    # The org enforces EU data residency: router.requesty.ai answers 403.
+    requesty) echo https://router.eu.requesty.ai/v1/chat/completions ;;
+    openrouter) echo https://openrouter.ai/api/v1/chat/completions ;;
+  esac
+}
+
+# curl_with_retry <backend> <payload_file> <response_out>
 # Echoes the final HTTP code on success (caller inspects it). Returns non-zero
 # only on exhausted retries / non-retryable transport errors.
 curl_with_retry() {
-  local payload="$1" resp="$2"
+  local backend="$1" payload="$2" resp="$3"
   local attempt=1 http_code curl_rc
   local errlog="$WORK_DIR/curl_err.$$.$RANDOM.log"
 
   while (( attempt <= MAX_ATTEMPTS )); do
     set +e
-    http_code="$(auth_curl -sS -w '%{http_code}' --max-time "$CURL_MAX_TIME" \
+    http_code="$(auth_curl "$backend" -sS -w '%{http_code}' --max-time "$CURL_MAX_TIME" \
       -o "$resp" \
-      https://openrouter.ai/api/v1/chat/completions \
+      "$(endpoint "$backend")" \
       -H "Content-Type: application/json" \
       -d @"$payload" 2>"$errlog")"
     curl_rc=$?
@@ -217,7 +249,8 @@ curl_with_retry() {
 }
 
 # transcribe_one <audio_file> <system_prompt> <slug>
-# Prints the transcript text to stdout. Returns non-zero on hard failure.
+# Prints the transcript text to stdout, trying each backend in turn. Returns
+# non-zero when all fail.
 # <slug> namespaces temp files so parallel calls never collide.
 # If <audio_file> is not already a 16k mono mp3, it is downsampled first.
 transcribe_one() {
@@ -239,8 +272,33 @@ transcribe_one() {
     echo "base64 encode failed ($slug)" >&2; return 1
   fi
 
+  local secs min_tokens backend
+  secs="$(ffprobe -v error -show_entries format=duration \
+    -of default=noprint_wrappers=1:nokey=1 "$mp3" 2>/dev/null | cut -d. -f1)"
+  [[ "$secs" =~ ^[0-9]+$ ]] || secs=0
+  min_tokens=$(( ${#prompt} * 2 / 9 + secs * MIN_AUDIO_TOKENS_PER_SEC ))
+
+  for backend in "${BACKENDS[@]}"; do
+    [[ -n "${API_KEY[$backend]:-}" ]] || continue
+    if request_one "$backend" "$prompt" "$b64" "$audio" "$slug.$backend" "$min_tokens"; then
+      return 0
+    fi
+    echo "Backend $backend failed ($slug)" >&2
+  done
+  return 1
+}
+
+# request_one <backend> <system_prompt> <b64_file> <audio_name> <slug> <min_prompt_tokens>
+request_one() {
+  local backend="$1" prompt="$2" b64="$3" audio="$4" slug="$5" min_tokens="$6"
+  local payload="$WORK_DIR/${slug}.payload.json"
+  local resp="$WORK_DIR/${slug}.response.json"
+  local model
+  if [[ "$backend" == requesty ]]; then model="$REQUESTY_MODEL"; else model="$OPENROUTER_MODEL"; fi
+
   if ! jq -n \
-    --arg model "$MODEL" \
+    --arg backend "$backend" \
+    --arg model "$model" \
     --arg system "$prompt" \
     --arg fmt "mp3" \
     --rawfile audio "$b64" \
@@ -250,15 +308,17 @@ transcribe_one() {
       messages: [
         {role: "system", content: $system},
         {role: "user", content: [
-          {type: "input_audio", input_audio: {data: $audio, format: $fmt}},
+          (if $backend == "requesty"
+           then {type: "file", file: {filename: $fname, file_data: ("data:audio/mpeg;base64," + $audio)}}
+           else {type: "input_audio", input_audio: {data: $audio, format: $fmt}} end),
           {type: "text", text: ("Please process this audio file: " + $fname)}
         ]}
       ],
-      max_tokens: 60000,
-      reasoning: { effort: "low" },
-      provider: { zdr: true },
-      usage: { include: true }
-    }' > "$payload"; then
+      max_tokens: 60000
+    } + (if $backend == "requesty"
+         then {reasoning_effort: "low"}
+         else {reasoning: {effort: "low"}, provider: {zdr: true}, usage: {include: true}} end)
+    ' > "$payload"; then
     echo "jq payload build failed ($slug)" >&2; return 1
   fi
   # NOTE: gemini-3.x-flash forces reasoning ("cannot be disabled"). Left at
@@ -266,7 +326,8 @@ transcribe_one() {
   # content, so we pin effort=low — it (and 4-argon) emits the transcript with
   # ~0 reasoning.
   # zdr: only Gemini's Vertex endpoints are zero-data-retention; unpinned,
-  # OpenRouter also routes to AI Studio (1 of 6 runs did).
+  # OpenRouter also routes to AI Studio (1 of 6 runs did). Requesty has no
+  # per-request equivalent; the @eu Vertex slug pins the endpoint instead.
 
   # Request loop. curl_with_retry already handles transport/5xx retries; this
   # outer loop additionally retries a 200-with-empty-content response, which
@@ -274,7 +335,7 @@ transcribe_one() {
   # An empty 200 is transient, so retrying usually recovers it.
   local attempt=1 http_code err_msg text
   while (( attempt <= MAX_ATTEMPTS )); do
-    http_code="$(curl_with_retry "$payload" "$resp")" || return 1
+    http_code="$(curl_with_retry "$backend" "$payload" "$resp")" || return 1
 
     if [[ "$http_code" -ne 200 ]]; then
       echo "API returned HTTP $http_code ($slug):" >&2
@@ -287,10 +348,18 @@ transcribe_one() {
 
     text="$(jq -r '.choices[0].message.content // empty' "$resp")"
     if [[ -n "$text" ]]; then
+      # Checked only on non-empty content: Requesty's empty-choices 200s also
+      # report 0 tokens and belong to the retry below.
+      local got_tokens
+      got_tokens="$(jq -r '.usage.prompt_tokens // 0' "$resp")"
+      if (( got_tokens < min_tokens )); then
+        echo "Only $got_tokens prompt tokens, expected >= $min_tokens: audio was dropped ($slug)" >&2
+        return 1
+      fi
       # Record usage/cost for this call (usage.include=true yields .usage.cost in
       # credits = USD). Single small line append is atomic enough for the parallel
       # chunk path. Best-effort: never fail the transcription over accounting.
-      jq -c '.usage // {}' "$resp" >> "$USAGE_FILE" 2>/dev/null || true
+      jq -c --arg m "$model" '(.usage // {}) + {model: $m}' "$resp" >> "$USAGE_FILE" 2>/dev/null || true
       printf '%s' "$text"; return 0
     fi
 
@@ -384,18 +453,19 @@ else
 fi
 
 # --- Usage / cost -------------------------------------------------------------
-# Sum usage across all requests (one line per chunk on the long path). cost is in
-# OpenRouter credits (1 credit = 1 USD). Reported to stderr always, and stamped
+# Sum usage across all requests (one line per chunk on the long path). cost is
+# USD on both backends (OpenRouter credits are 1:1). Reported to stderr always, and stamped
 # into the output as an invisible HTML comment so it travels with the transcript.
 # Caveat: only successful 200s are counted; cost of retried empty-content 200s
 # (rare) is not included, so this is a slight under-count in that case.
 USAGE_FOOTER=""
 if [[ -s "$USAGE_FILE" ]]; then
-  read -r U_PROMPT U_COMPLETION U_COST < <(
-    jq -rs 'reduce .[] as $u ([0,0,0];
+  read -r U_PROMPT U_COMPLETION U_COST MODEL < <(
+    jq -rs '(reduce .[] as $u ([0,0,0];
       [ .[0] + ($u.prompt_tokens // 0),
         .[1] + ($u.completion_tokens // 0),
-        .[2] + ($u.cost // 0) ]) | "\(.[0]) \(.[1]) \(.[2])"' "$USAGE_FILE"
+        .[2] + ($u.cost // 0) ])) as $t
+      | "\($t[0]) \($t[1]) \($t[2]) \(map(.model) | unique | join(","))"' "$USAGE_FILE"
   )
   printf -- '--- Usage: %s prompt + %s completion tokens, cost $%.4f (%s) ---\n' \
     "$U_PROMPT" "$U_COMPLETION" "$U_COST" "$MODEL" >&2
