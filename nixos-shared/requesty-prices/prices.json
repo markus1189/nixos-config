@@ -120,16 +120,16 @@
     "cacheWrite": 0
   },
   "vertex/gemini-4-argon@eu": {
-    "input": 2.2,
-    "output": 11,
-    "cacheRead": 0.11,
+    "input": 4.4,
+    "output": 22,
+    "cacheRead": 0.22,
     "cacheWrite": 0
   },
   "vertex/gemini-4-carbon@eu": {
-    "input": 2.2,
-    "output": 11,
-    "cacheRead": 0.11,
-    "cacheWrite": 2.2
+    "input": 4.4,
+    "output": 22,
+    "cacheRead": 0.22,
+    "cacheWrite": 4.4
   },
   "vertex/gemini-4-hydrogen@eu": {
     "input": 1.65,
