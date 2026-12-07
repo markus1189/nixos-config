@@ -100,7 +100,7 @@ After transcription (or when an existing transcript is available), support any f
 ## Key Details
 
 - **Supported formats**: `.mp3`, `.wav`, `.ogg`, `.m4a`, `.flac`, `.webm`
-- **API**: `vertex/gemini-4-argon@eu` via Requesty EU (key `pass api/requesty/playground`); a request Requesty fails goes to `google/gemini-4-argon` via OpenRouter, zero-data-retention endpoints only (`provider.zdr`; key `pass api/openrouter/transcribe`). `--via requesty|openrouter` forces one. A response whose prompt tokens fall short of the prompt text plus 15 per second of audio counts as failed: Requesty silently drops `input_audio` parts, so the script sends audio as a `file` part there
+- **API**: `google/gemini-4-argon` via OpenRouter, zero-data-retention endpoints only (`provider.zdr`; key `pass api/openrouter/transcribe`); a request OpenRouter fails goes to `vertex/gemini-4-argon@eu` via Requesty EU (key `pass api/requesty/playground`). `--via openrouter|requesty` forces one. A response whose prompt tokens fall short of the prompt text plus 15 per second of audio counts as failed: Requesty silently drops `input_audio` parts, so the script sends audio as a `file` part there
 - **Preprocessing**: input is downsampled to 16kHz mono mp3 (ffmpeg) before upload — keeps payloads under the inline-size limit
 - **Reasoning**: pinned to low effort (the model forces reasoning; default effort returns empty content)
 - **Auto-chunking**: recordings over ~45 min (`ffprobe` duration) are split into

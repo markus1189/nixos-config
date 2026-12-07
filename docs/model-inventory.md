@@ -51,14 +51,14 @@ for image/transcribe/emacs. Model slugs appear in **multiple independent files**
 |-------|-----------|
 | `vertex/gemini-3.8-flash@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision), `gemini-vision.sh:20` (Requesty /chat) — vision + tools verified 2026-09 |
 | `vertex/gemini-3.5-flash-lite@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — vision + opencode tool run verified 2026-10 |
-| `vertex/gemini-4-argon@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — CAKE, streaming tools + `reasoning_effort`, pi and opencode two-tool runs verified 2026-10. Some prompts (e.g. "read /etc/hostname") come back HTTP 200 with empty `choices` and 0 tokens, no error. Audio: primary for `transcribe.sh`; Requesty drops `input_audio` parts silently (the model then invents text), a `file` part with an `audio/mpeg` data URI works, verified 2026-12 |
+| `vertex/gemini-4-argon@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — CAKE, streaming tools + `reasoning_effort`, pi and opencode two-tool runs verified 2026-10. Some prompts (e.g. "read /etc/hostname") come back HTTP 200 with empty `choices` and 0 tokens, no error. Audio: `transcribe.sh` fallback; Requesty drops `input_audio` parts silently (the model then invents text), a `file` part with an `audio/mpeg` data URI works, verified 2026-12 |
 | `vertex/gemini-4-carbon@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — CAKE, streaming tools + `reasoning_effort`, pi and opencode two-tool runs verified 2026-11 |
 | `vertex/gemini-4-hydrogen@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — same checks as Carbon, verified 2026-11 |
 | `vertex/gemini-4-neon@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — priciest Gemini 4 tier ($3.3/$16.5); router says `supports_tool_calls: null`, but CAKE, streaming tools + `reasoning_effort`, pi and opencode two-tool runs verified 2026-11 |
 | `google/gemini-3.5-flash`, `google/gemini-3.1-flash-lite` | `emacs-config.el` (gptel, OpenRouter) |
 | `google/gemini-3.1-flash-image-preview` | `nano-banana.sh:51` (flash, OpenRouter) |
 | `google/gemini-3-pro-image-preview` | `nano-banana.sh:52` (pro, OpenRouter) |
-| `google/gemini-4-argon` | `transcribe.sh` fallback (OpenRouter, `provider.zdr` → Vertex) — speaker turns in 3/3 runs vs 3.6/3.8-flash 2/5, ~$0.38/h audio, verified 2026-10 |
+| `google/gemini-4-argon` | `transcribe.sh` primary (OpenRouter, `provider.zdr` → Vertex) — speaker turns in 3/3 runs vs 3.6/3.8-flash 2/5, ~$0.38/h audio, verified 2026-10 |
 
 ### OpenAI GPT (Requesty EU via Azure)
 
@@ -120,10 +120,10 @@ Mistral wants reasoning replayed as a `ThinkChunk` in `content` ([docs](https://
 
 | Key secret | Used by |
 |-----------|---------|
-| `pass api/requesty/playground` | `gemini-vision.sh`, `transcribe.sh` |
+| `pass api/requesty/playground` | `gemini-vision.sh`, `transcribe.sh` (fallback) |
 | `pass api/requesty/agent` | `zsh/default.nix` (`oc`/`pi` aliases → `REQUESTY_API_KEY_CC`) |
 | `REQUESTY_API_KEY_CC` (env) | `pi-agent/models.json`, `laptop/home.nix` (opencode) |
-| `pass api/openrouter/transcribe` | `transcribe.sh` (fallback) |
+| `pass api/openrouter/transcribe` | `transcribe.sh` |
 | `pass api/openrouter/image-editing` | `nano-banana.sh` |
 
 ---

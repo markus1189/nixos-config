@@ -3,7 +3,7 @@
 # shellcheck shell=bash
 set -euo pipefail
 
-# Transcribe audio files using Gemini 4 Argon via Requesty EU, falling back to OpenRouter
+# Transcribe audio files using Gemini 4 Argon via OpenRouter, falling back to Requesty EU
 # Usage: transcribe.sh [-o OUTPUT.md] [--via requesty|openrouter] <audio-file> [prompt]
 #
 # Long recordings (> CHUNK_THRESHOLD_SEC) are automatically split into chunks,
@@ -87,8 +87,8 @@ Options:
                 transcript goes to stdout.
   -c CONTEXT    Participant names, roles and terms, appended to whichever
                 prompt is used, on every chunk.
-  --via BACKEND requesty or openrouter only, no fallback. Default: Requesty
-                EU, then OpenRouter for any request Requesty fails.
+  --via BACKEND openrouter or requesty only, no fallback. Default:
+                OpenRouter, then Requesty EU for any request OpenRouter fails.
 
 Examples:
   $SCRIPT_NAME meeting.mp3
@@ -164,7 +164,7 @@ trap 'rm -rf "$WORK_DIR"' EXIT
 # transcribe_one appends here; totals are summed after all requests finish.
 readonly USAGE_FILE="$WORK_DIR/usage.jsonl"
 
-if [[ -n "$VIA" ]]; then BACKENDS=("$VIA"); else BACKENDS=(requesty openrouter); fi
+if [[ -n "$VIA" ]]; then BACKENDS=("$VIA"); else BACKENDS=(openrouter requesty); fi
 
 # Keys are read up front (not per chunk) so parallel chunks don't race pass/gpg.
 # A backend whose key is missing is dropped; fail only if none is left.
