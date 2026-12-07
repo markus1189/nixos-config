@@ -312,6 +312,28 @@ in
                     };
                   };
 
+                  "tensorx/qwen4-35b-a3b" = {
+                    name = "Qwen 4 35B-A3B";
+                    capabilities = {
+                      input = [
+                        "text"
+                        "image"
+                      ];
+                      output = [ "text" ];
+                    };
+                  };
+
+                  "mistral/glm-5-4" = {
+                    name = "GLM 5.4";
+                    capabilities = {
+                      input = [
+                        "text"
+                        "image"
+                      ];
+                      output = [ "text" ];
+                    };
+                  };
+
                   # No thinking block on Opus/Sonnet 5.5: they think adaptively when none
                   # is sent, and opencode's schema (type enum ["enabled","disabled"])
                   # can't express adaptive+effort. Requesty answered a legacy

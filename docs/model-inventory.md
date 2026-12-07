@@ -82,6 +82,8 @@ for image/transcribe/emacs. Model slugs appear in **multiple independent files**
 | `tensorx/minimax-m3` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode) |
 | `tensorx/minimax-m3.1-flash` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode) — a cheaper M3-family sibling, not M3's successor; `reasoning_effort` accepted but barely moves reasoning tokens (2026-11) |
 | `tensorx/qwen3.8` (text-only), `tensorx/qwen3.8-flash-next` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode) |
+| `mistral/glm-5-4` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode) — unlike `mistral/glm-5-2`/`5-3` this route accepts replayed `reasoning_content`; provider takes `reasoning_effort` low/high/max only (router claims medium too, 400s), so pi maps medium→high; CAKE, pi and opencode two-tool runs verified 2026-12 |
+| `tensorx/qwen4-35b-a3b` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode) — CAKE, pi and opencode two-tool runs verified 2026-12 |
 | `tensorx/glm-5.3` (text-only) | `pi-agent/models.json` — alternate route, pi only |
 | `tensorx/glm-5.3-flash` | `pi-agent/models.json` (**text-only**) — tools + reasoning work, but images are silently dropped (verified 2026-09; Requesty's capability flags claim no tools/reasoning, which is wrong) |
 

@@ -19,6 +19,10 @@
     "context": 1000000,
     "output": 128000
   },
+  "mistral/glm-5-4": {
+    "context": 1000000,
+    "output": 128000
+  },
   "mistral/mistral-large-4": {
     "context": 524288,
     "output": 0
@@ -62,6 +66,10 @@
   "tensorx/qwen3.8-flash-next": {
     "context": 262144,
     "output": 262144
+  },
+  "tensorx/qwen4-35b-a3b": {
+    "context": 1048576,
+    "output": 64000
   },
   "vertex/claude-haiku-5-5@eu": {
     "context": 1000000,
