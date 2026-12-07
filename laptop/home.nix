@@ -21,6 +21,7 @@ in
     ../nixos-shared/home-manager/emacs-links/default.nix
     ../nixos-shared/home-manager/firefox/default.nix
     ../nixos-shared/home-manager/imv/default.nix
+    ../nixos-shared/home-manager/mouse-jiggle/default.nix
     ../nixos-shared/home-manager/rumdl/default.nix
     ../nixos-shared/home-manager/starship/default.nix
     ../nixos-shared/home-manager/vim/default.nix

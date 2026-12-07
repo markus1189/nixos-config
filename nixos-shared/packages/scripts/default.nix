@@ -637,6 +637,31 @@ rec {
     '';
   };
 
+  mouseJiggle = writeShellApplication {
+    name = "mouseJiggle";
+    runtimeInputs = [ xdotool ];
+    text = ''
+      while sleep 120; do
+        xdotool mousemove_relative -- 2 0
+        sleep 0.5
+        xdotool mousemove_relative -- -2 0
+      done
+    '';
+  };
+
+  # Polled like systemdFailed: also right when the unit stops without the
+  # xmonad toggle (crash, manual stop, logout).
+  jiggleStatus = writeShellApplication {
+    name = "jiggleStatus";
+    runtimeInputs = [ systemd ];
+    inheritPath = false;
+    text = ''
+      if systemctl --user is-active --quiet mouse-jiggle.service; then
+        echo "<fc=red>󰍽</fc> "
+      fi
+    '';
+  };
+
   btHeadphoneBattery = writeShellApplication {
     name = "btHeadphoneBattery";
     runtimeInputs = [

@@ -70,6 +70,7 @@ import XMonad
     xK_F11,
     xK_F12,
     xK_F2,
+    xK_F9,
     xK_Insert,
     xK_Return,
     xK_Super_L,
@@ -387,6 +388,7 @@ myKeys =
     ((0, xF86Search), spawn "@recordScript@ toggle"),
     -- Dunst
     ((myModKey, xK_F10), spawn "@dunst@/bin/dunstctl set-paused toggle"),
+    ((myModKey, xK_F9), toggleMouseJiggle),
     ((controlMask, xK_grave), spawn "@dunst@/bin/dunstctl close"),
     ((shiftMask .|. controlMask, xK_grave), spawn "@dunst@/bin/dunstctl history-pop"),
     ((mod1Mask .|. controlMask, xK_grave), spawn "@dunst@/bin/dunstctl context"),
@@ -713,6 +715,18 @@ startAutostart =
   where
     systemctl = "@systemd@/bin/systemctl --user"
     target = "xmonad-session.target"
+
+toggleMouseJiggle :: X ()
+toggleMouseJiggle =
+  spawn . unwords $
+    [ "if", systemctl, "is-active --quiet", unit ++ ";",
+      "then", systemctl, "stop", unit ++ ";",
+      "else", systemctl, "start", unit ++ ";",
+      "fi"
+    ]
+  where
+    systemctl = "@systemd@/bin/systemctl --user"
+    unit = "mouse-jiggle.service"
 
 -- Screen sharing indicator, read by xmobar's NamedXPropertyLog.
 --

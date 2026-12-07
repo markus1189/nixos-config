@@ -24,6 +24,7 @@
               currentSpotifySong
               dunstStatus
               isVpnActive
+              jiggleStatus
               systemdFailed
               ;
             wirelessInterface = config.my.wirelessInterface;

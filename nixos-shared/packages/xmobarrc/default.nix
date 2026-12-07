@@ -5,6 +5,7 @@
   dunstStatus,
   currentSpotifySong,
   isVpnActive,
+  jiggleStatus,
   systemdFailed,
   wirelessInterface,
   btHeadphoneBattery,
@@ -52,6 +53,7 @@ in
       isVpnActive
       wirelessInterface
       dunstStatus
+      jiggleStatus
       systemdFailed
       btHeadphoneBattery
       chargeRate
