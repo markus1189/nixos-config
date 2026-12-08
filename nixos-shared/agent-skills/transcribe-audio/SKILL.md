@@ -46,9 +46,9 @@ The script logs progress to stderr; with `-o` it writes the transcript to the fi
 ### 3a. Long recordings (auto-chunking) — agent writes the summary
 
 Recordings longer than ~45 min are **automatically split into ~45-min chunks**,
-transcribed in parallel, and reassembled into `## Part N — starts at Hh:Mm`
-sections (each part's `[MM:SS]` timestamps restart at 0; add the part offset for
-absolute time). For these, with the **default** prompt, the script emits a
+each cut moved to the nearest pause within ±60 s so no word is split,
+transcribed in parallel, and reassembled into `## Part N — starts at H:MM:SS`
+sections with `[H:MM:SS]` timestamps in recording time. For these, with the **default** prompt, the script emits a
 **transcript only** and ends the file with this marker:
 
 ```
@@ -57,7 +57,9 @@ absolute time). For these, with the **default** prompt, the script emits a
 
 When you see that marker, **you (the agent) must read the assembled transcript
 and append one merged `## Summary`** to the file — Key Points, Action Items
-(`- [ ]`), and Questions/Follow-ups, **deduplicated across all parts**. Do this
+(`- [ ]`), and Questions/Follow-ups, **deduplicated across all parts**.
+Each part names speakers on its own: one voice can be "Speaker 1" in Part 1 and
+"Uwe" in Part 2. Map the labels to one name per person and say so in the summary. Do this
 yourself; do not make another transcription call. (A custom prompt is passed
 through per chunk and no marker is added — handle per the user's request.)
 
@@ -104,8 +106,8 @@ After transcription (or when an existing transcript is available), support any f
 - **Preprocessing**: input is downsampled to 16kHz mono mp3 (ffmpeg) before upload — keeps payloads under the inline-size limit
 - **Reasoning**: pinned to low effort (the model forces reasoning; default effort returns empty content)
 - **Auto-chunking**: recordings over ~45 min (`ffprobe` duration) are split into
-  ~45-min chunks, transcribed up to 2-in-parallel, and reassembled with
-  `## Part N — starts at Hh:Mm` headers. Single-pass transcription of very long
+  ~45-min chunks cut at pauses, transcribed up to 2-in-parallel, and reassembled
+  with `## Part N — starts at H:MM:SS` headers. Single-pass transcription of very long
   audio otherwise exceeds the request timeout. Chunked output is transcript-only
   + a marker; the agent writes the merged summary (see 3a).
 - **Retry**: each request retries up to 3× with exponential backoff (4/8/16s) on

@@ -1,5 +1,5 @@
 #!/usr/bin/env nix
-#! nix shell nixpkgs#bash nixpkgs#curl nixpkgs#jq nixpkgs#coreutils nixpkgs#ffmpeg --command bash
+#! nix shell nixpkgs#bash nixpkgs#curl nixpkgs#jq nixpkgs#coreutils nixpkgs#ffmpeg nixpkgs#perl --command bash
 # shellcheck shell=bash
 set -euo pipefail
 
@@ -16,6 +16,7 @@ readonly SCRIPT_NAME="$(basename "$0")"
 # --- Tunables -----------------------------------------------------------------
 readonly CHUNK_THRESHOLD_SEC=$((45 * 60)) # recordings longer than this get chunked
 readonly CHUNK_LEN_SEC=$((45 * 60))       # target length per chunk (~45 min)
+readonly CUT_WINDOW_SEC=60                 # move each cut to the nearest pause within this
 readonly MAX_PARALLEL=2                    # concurrent chunk transcriptions
 readonly MAX_ATTEMPTS=3                     # curl attempts per request
 readonly RETRY_BASE_SLEEP=4                 # backoff base: 4s, 8s, 16s
@@ -374,8 +375,15 @@ request_one() {
   return 1
 }
 
-# seconds -> "Hh:MMm"
-fmt_offset() { printf '%dh:%02dm' $(( $1 / 3600 )) $(( ($1 % 3600) / 60 )); }
+fmt_hms() { printf '%d:%02d:%02d' $(( $1 / 3600 )) $(( $1 % 3600 / 60 )) $(( $1 % 60 )); }
+
+# The model timestamps each chunk from 0; shift [MM:SS] / [H:MM:SS] by the
+# chunk's offset so every part reads in recording time.
+to_absolute() {
+  perl -pe 'BEGIN { $o = shift } s{\[(?:(\d+):)?(\d+):(\d\d)\]}{
+    my $t = $o + ($1 // 0) * 3600 + $2 * 60 + $3;
+    sprintf "[%d:%02d:%02d]", $t / 3600, $t % 3600 / 60, $t % 60 }ge' "$1"
+}
 
 # --- Probe duration -----------------------------------------------------------
 echo "--- Transcribing: $BASENAME ---" >&2
@@ -398,12 +406,34 @@ else
   ffmpeg -y -i "$FILE" -vn -ac 1 -ar 16000 -b:a 32k "$FULL_MP3" >/dev/null 2>&1 \
     || error_exit "Failed to downsample audio (ffmpeg)"
 
+  # Cut in a pause, not mid-word: chunks have no overlap, so a word straddling a
+  # fixed cut is lost or guessed. A cut at a pause's midpoint loses nothing; no
+  # pause within the window -> fixed cut.
+  CUTS="$(ffmpeg -i "$FULL_MP3" -af silencedetect=noise=-30dB:d=0.4 -f null - 2>&1 \
+    | perl -ne '
+        BEGIN { ($len, $win, $dur) = @ARGV; @ARGV = () }
+        $s = $1 if /silence_start: ([\d.]+)/;
+        push @mid, ($s + $1) / 2 if defined $s && /silence_end: ([\d.]+)/;
+        END {
+          for ($t = $len; $t < $dur - 60; $t += $len) {
+            ($best) = sort { abs($a - $t) <=> abs($b - $t) } grep { abs($_ - $t) <= $win } @mid;
+            push @c, sprintf "%.2f", $best // $t;
+          }
+          print join ",", @c;
+        }' "$CHUNK_LEN_SEC" "$CUT_WINDOW_SEC" "$DURATION_SEC")"
+  IFS=, read -r -a OFFSETS <<< "0${CUTS:+,$CUTS}"
+  echo "Cuts at: ${CUTS:-none (a last chunk under 60s is folded into the previous one)}" >&2
+
   # -c copy is safe: source is the CBR mp3 we just produced; cuts land on frame
-  # boundaries. Chunk filenames carry the .16kmono.mp3 suffix so transcribe_one
-  # skips re-downsampling them.
-  ffmpeg -y -i "$FULL_MP3" -f segment -segment_time "$CHUNK_LEN_SEC" \
-    -c copy "$WORK_DIR/chunk_%03d.16kmono.mp3" >/dev/null 2>&1 \
-    || error_exit "Failed to segment audio (ffmpeg)"
+  # boundaries (26 ms). Chunk filenames carry the .16kmono.mp3 suffix so
+  # transcribe_one skips re-downsampling them.
+  if [[ -n "$CUTS" ]]; then
+    ffmpeg -y -i "$FULL_MP3" -f segment -segment_times "$CUTS" \
+      -c copy "$WORK_DIR/chunk_%03d.16kmono.mp3" >/dev/null 2>&1 \
+      || error_exit "Failed to segment audio (ffmpeg)"
+  else
+    mv "$FULL_MP3" "$WORK_DIR/chunk_000.16kmono.mp3"
+  fi
 
   mapfile -t CHUNKS < <(printf '%s\n' "$WORK_DIR"/chunk_*.16kmono.mp3 | sort)
   NUM_CHUNKS=${#CHUNKS[@]}
@@ -425,11 +455,11 @@ else
     out="$WORK_DIR/part_${idx}.txt"
     PART_FILES+=("$out")
     part_num=$(( i + 1 ))
-    offset=$(( i * CHUNK_LEN_SEC ))
+    offset="${OFFSETS[$i]%.*}"
     {
       if body="$(transcribe_one "${CHUNKS[$i]}" "$CHUNK_SYS" "chunk${idx}")"; then
-        { printf '## Part %d — starts at %s\n\n' "$part_num" "$(fmt_offset "$offset")"
-          printf '%s\n' "$body"; } > "$out"
+        { printf '## Part %d — starts at %s\n\n' "$part_num" "$(fmt_hms "$offset")"
+          printf '%s\n' "$body" | to_absolute "$offset"; } > "$out"
       else
         printf '__CHUNK_FAILED__%d\n' "$part_num" > "$out"
       fi
