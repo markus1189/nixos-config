@@ -52,6 +52,7 @@
     "rs"
     "diff"
     "puml"
+    "ics"
   ];
 
   # Every file below a dir of this name syncs, whatever its type. Not
