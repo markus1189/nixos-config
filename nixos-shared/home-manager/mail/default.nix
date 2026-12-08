@@ -3,7 +3,9 @@
 # himalaya over IMAP so agents can read mail. No SMTP on purpose: nothing can be
 # sent; IMAP flag/move/delete still work (app passwords grant full access).
 let
-  gmail = name: address: {
+  # prefix: the server names special folders by account locale ([Gmail] vs
+  # [Google Mail] for German), visible in `himalaya mailbox list`.
+  gmail = name: address: prefix: {
     inherit address;
     userName = address;
     realName = "Markus Hauck";
@@ -18,9 +20,10 @@ let
     himalaya = {
       enable = true;
       settings.mailbox.alias = {
-        sent = "[Gmail]/Sent Mail";
-        drafts = "[Gmail]/Drafts";
-        trash = "[Gmail]/Trash";
+        sent = "${prefix}/Sent Mail";
+        drafts = "${prefix}/Drafts";
+        trash = "${prefix}/Trash";
+        archive = "${prefix}/All Mail";
       };
     };
   };
@@ -29,9 +32,9 @@ in
   programs.himalaya.enable = true;
 
   accounts.email.accounts = {
-    work = gmail "work" "markus.hauck@codecentric.de" // {
+    work = gmail "work" "markus.hauck@codecentric.de" "[Gmail]";
+    personal = gmail "personal" "markus1189@gmail.com" "[Google Mail]" // {
       primary = true;
     };
-    personal = gmail "personal" "markus1189@gmail.com";
   };
 }
