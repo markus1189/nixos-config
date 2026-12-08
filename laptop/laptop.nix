@@ -56,6 +56,18 @@
     owner = config.my.userName;
   };
 
+  # himalaya IMAP app passwords; encrypted for laptops only
+  age.secrets.gmail-work = {
+    file = ../secrets/gmail-work.age;
+    owner = config.my.userName;
+    mode = "0400";
+  };
+  age.secrets.gmail-personal = {
+    file = ../secrets/gmail-personal.age;
+    owner = config.my.userName;
+    mode = "0400";
+  };
+
   documentation = {
     enable = true;
     dev.enable = true;

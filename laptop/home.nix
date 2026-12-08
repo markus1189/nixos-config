@@ -27,6 +27,7 @@ in
     ../nixos-shared/home-manager/vim/default.nix
     ../nixos-shared/home-manager/zsh/default.nix
     ../nixos-shared/home-manager/xmonad-autostart/default.nix
+    ../nixos-shared/home-manager/mail/default.nix
   ];
 
   home = {

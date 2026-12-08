@@ -55,6 +55,9 @@ in
   "reddit.env.age".publicKeys = all;
   "kagi-session.age".publicKeys = laptops;
   "splid.env.age".publicKeys = laptops;
+  # himalaya IMAP: Google app passwords (full mailbox access; read-only is enforced client-side)
+  "gmail-work.age".publicKeys = laptops;
+  "gmail-personal.age".publicKeys = laptops;
   # calendar-today on p1: `gws auth export --unmasked` per Google account
   "gcal-codecentric.json.age".publicKeys = [
     mainUser
