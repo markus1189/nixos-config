@@ -657,7 +657,7 @@ rec {
     inheritPath = false;
     text = ''
       if systemctl --user is-active --quiet mouse-jiggle.service; then
-        echo "<fc=red>󰍽</fc> "
+        echo "<fc=orange>󰍽</fc> "
       fi
     '';
   };
