@@ -56,7 +56,7 @@ Packages go in `nixos-shared/common-packages.nix` (all hosts),
 ## Secrets
 
 All secrets are **agenix** runtime secrets, decrypted to `/run/agenix/*` at
-boot: files in `secrets/*.age`, recipient rules in `secrets/secrets.nix`,
+boot: files in `secrets/*.age`, recipient rules in `secrets/agenix-rules.nix`,
 shared declarations in `nixos-shared/runtime-secrets.nix` plus per-module
 `age.secrets`. Nothing secret is embedded in the nix store. Edit **from
 inside `secrets/`** with the bare basename: `cd secrets && agenix -e <f>.age`;
@@ -157,5 +157,5 @@ Afterwards: `autorandr --remove temp_profile`.
 ## New hosts
 
 Besides the usual host dir and `mkHost` entry in `flake.nix`: an agenix
-recipient in `secrets/secrets.nix` and `secrets/wg-nyc-<my.wgProfile>.age` (defaults to the hostname)
+recipient in `secrets/agenix-rules.nix` and `secrets/wg-nyc-<my.wgProfile>.age` (defaults to the hostname)
 (`nixos-shared/wireguard.nix`).
