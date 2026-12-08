@@ -12,7 +12,6 @@ set -euo pipefail
 # agent is expected to read it and write one merged summary itself.
 
 readonly SCRIPT_NAME="$(basename "$0")"
-readonly MAX_FILE_SIZE=$((200 * 1024 * 1024)) # 200MB
 
 # --- Tunables -----------------------------------------------------------------
 readonly CHUNK_THRESHOLD_SEC=$((45 * 60)) # recordings longer than this get chunked
@@ -78,7 +77,8 @@ usage() {
 Usage: $SCRIPT_NAME [-o OUTPUT.md] [-c CONTEXT] <audio-file> [prompt]
 
 Arguments:
-  audio-file    Audio file to transcribe (mp3, wav, ogg, m4a, flac, webm)
+  audio-file    Audio or video file to transcribe: anything ffmpeg reads
+                that has an audio stream (mp3, m4a, wav, mp4, mkv, mov, ...)
   prompt        Optional system prompt (default: generic transcribe + summary)
 
 Options:
@@ -97,7 +97,7 @@ Examples:
   $SCRIPT_NAME interview.wav "Transcribe this interview verbatim"
   $SCRIPT_NAME podcast.mp3 "Transcribe and extract key insights" -o podcast.md
 
-Supported formats: .mp3, .wav, .ogg, .m4a, .flac, .webm
+Input size is not limited: the upload is the 16 kHz mono mp3 made from it.
 EOF
   exit 1
 }
@@ -143,11 +143,10 @@ SYSTEM_PROMPT="${2:-$DEFAULT_PROMPT}"
 [[ -f "$FILE" ]] || error_exit "File not found: $FILE"
 [[ -r "$FILE" ]] || error_exit "File not readable: $FILE"
 
-# Validate file size
-FILE_SIZE="$(stat --format=%s "$FILE")"
-if (( FILE_SIZE > MAX_FILE_SIZE )); then
-  error_exit "File too large ($(numfmt --to=iec "$FILE_SIZE")), max $(numfmt --to=iec $MAX_FILE_SIZE)"
-fi
+# A video without sound (screen recording) otherwise fails late with ffmpeg's
+# generic "downsample failed".
+[[ -n "$(ffprobe -v error -select_streams a -show_entries stream=index -of csv=p=0 "$FILE" 2>/dev/null)" ]] \
+  || error_exit "No audio stream in $FILE (or ffprobe cannot read it)"
 
 # Validate -o destination directory is writable up front (before any API cost)
 if [[ -n "$OUTPUT_PATH" ]]; then
@@ -263,7 +262,7 @@ transcribe_one() {
 
   if [[ "$audio" != *.16kmono.mp3 ]]; then
     mp3="$WORK_DIR/${slug}.16kmono.mp3"
-    if ! ffmpeg -y -i "$audio" -ac 1 -ar 16000 -b:a 32k "$mp3" >/dev/null 2>&1; then
+    if ! ffmpeg -y -i "$audio" -vn -ac 1 -ar 16000 -b:a 32k "$mp3" >/dev/null 2>&1; then
       echo "ffmpeg downsample failed ($slug)" >&2; return 1
     fi
   fi
@@ -396,7 +395,7 @@ else
   echo "Long recording (${DURATION_SEC}s) — chunking into ~$((CHUNK_LEN_SEC / 60))min pieces..." >&2
 
   FULL_MP3="$WORK_DIR/full.16kmono.mp3"
-  ffmpeg -y -i "$FILE" -ac 1 -ar 16000 -b:a 32k "$FULL_MP3" >/dev/null 2>&1 \
+  ffmpeg -y -i "$FILE" -vn -ac 1 -ar 16000 -b:a 32k "$FULL_MP3" >/dev/null 2>&1 \
     || error_exit "Failed to downsample audio (ffmpeg)"
 
   # -c copy is safe: source is the CBR mp3 we just produced; cuts land on frame

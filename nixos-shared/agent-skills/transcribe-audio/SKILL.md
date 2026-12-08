@@ -1,6 +1,6 @@
 ---
 name: transcribe-audio
-description: "Transcribes audio files (mp3, wav, ogg, m4a, flac, webm) to a markdown transcript with speakers, timestamps, summary and action items, chunking long recordings, and answers follow-up questions about it. Use when the user asks to transcribe or summarise a recording, meeting, voice note or audio file, asks what was said or decided in one, or wants action items from it. For a podcast episode named by show or title, use podcast-report."
+description: "Transcribes audio and video files (mp3, m4a, wav, ogg, flac, mp4, mkv, mov, webm) of any size to a markdown transcript with speakers, timestamps, summary and action items, chunking long recordings, and answers follow-up questions about it. Use when the user asks to transcribe or summarise a recording, meeting, meeting video, voice note, audio or video file, asks what was said or decided in one, or wants action items from it. For a podcast episode named by show or title, use podcast-report."
 ---
 
 # Audio Transcription
@@ -13,7 +13,7 @@ Transcribe audio files to markdown and support post-processing (Q&A, action item
 
 Find audio files matching the user's request:
 - Single file: user specifies path directly
-- Batch: `find <dir> -maxdepth 1 -type f \( -name "*.mp3" -o -name "*.wav" -o -name "*.ogg" -o -name "*.m4a" -o -name "*.flac" -o -name "*.webm" \) | sort`
+- Batch: `find <dir> -maxdepth 1 -type f \( -name "*.mp3" -o -name "*.wav" -o -name "*.ogg" -o -name "*.m4a" -o -name "*.flac" -o -name "*.webm" -o -name "*.mp4" -o -name "*.mkv" -o -name "*.mov" \) | sort`
 
 ### 2. Check for Existing Transcripts
 
@@ -99,7 +99,7 @@ After transcription (or when an existing transcript is available), support any f
 
 ## Key Details
 
-- **Supported formats**: `.mp3`, `.wav`, `.ogg`, `.m4a`, `.flac`, `.webm`
+- **Supported formats**: anything ffmpeg reads with an audio stream, video included (`.mp4`, `.mkv`, `.mov`); pass the video directly, no audio extraction step
 - **API**: `google/gemini-4-argon` via OpenRouter, zero-data-retention endpoints only (`provider.zdr`; key `pass api/openrouter/transcribe`); a request OpenRouter fails goes to `vertex/gemini-4-argon@eu` via Requesty EU (key `pass api/requesty/playground`). `--via openrouter|requesty` forces one. A response whose prompt tokens fall short of the prompt text plus 15 per second of audio counts as failed: Requesty silently drops `input_audio` parts, so the script sends audio as a `file` part there
 - **Preprocessing**: input is downsampled to 16kHz mono mp3 (ffmpeg) before upload — keeps payloads under the inline-size limit
 - **Reasoning**: pinned to low effort (the model forces reasoning; default effort returns empty content)
@@ -114,7 +114,6 @@ After transcription (or when an existing transcript is available), support any f
 - **Timeout**: 600s per request — chunks keep each request well under it
 - **Atomic output**: `-o FILE` stages to a temp file in the destination dir and
   renames on success only; a failed run never leaves an empty/partial `.md`
-- **Max file size**: 200MB per file
 
 **Script Execution:** Invoke scripts by absolute path, resolving `./scripts/` against this SKILL.md's directory.
 All scripts use Nix shebangs so no manual dependency installation is required.
