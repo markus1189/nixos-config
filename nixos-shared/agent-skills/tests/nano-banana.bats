@@ -230,3 +230,42 @@ body() { jq -r "$1" "$FAKE_BODY"; }
     assert_output --partial "No image returned. Response body:"
     assert_output --partial "bad key"
 }
+
+# --- svg -----------------------------------------------------------------------------
+
+svg_reply='Here you go:\n\n```xml\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">\n  <circle cx="5" cy="5" r="4"/>\n</svg>\n```\nEnjoy.'
+
+@test "--svg asks for SVG and saves only the <svg> element, non-stream" {
+    jq -n --arg t "$(printf "$svg_reply")" '{choices:[{message:{content:$t}}]}' > "$FAKE_RESPONSE"
+    run banana --no-stream --svg "an apple"
+    assert_success
+    assert_output --regexp "Saved: $BATS_TEST_TMPDIR/nano-banana-[0-9-]+\.svg"
+    run body '.messages[0].content[0].text'
+    assert_output --partial "standalone SVG"
+    f=$(ls "$BATS_TEST_TMPDIR"/nano-banana-*.svg)
+    run cat "$f"
+    assert_line --index 0 '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+    assert_line --index 2 '</svg>'
+    refute_output --partial 'Enjoy'
+}
+
+@test "--svg keeps newlines split across streamed deltas" {
+    {
+        for chunk in 'Sure:\n<svg viewBox="0 0 1 1">\n' '  <rect/>\n' '</svg>\nbye'; do
+            jq -cn --arg c "$(printf "$chunk"; printf x)" '{choices:[{delta:{content:($c|rtrimstr("x"))}}]}' | sed 's/^/data: /'
+        done
+        echo 'data: [DONE]'
+    } > "$FAKE_RESPONSE"
+    run banana --svg -o "$BATS_TEST_TMPDIR/a.svg" "an apple"
+    assert_success
+    run cat "$BATS_TEST_TMPDIR/a.svg"
+    assert_output $'<svg viewBox="0 0 1 1">\n  <rect/>\n</svg>'
+}
+
+@test "--svg fails when the reply has no SVG" {
+    jq -n '{choices:[{message:{content:"I cannot draw that."}}]}' > "$FAKE_RESPONSE"
+    run banana --no-stream --svg -o "$BATS_TEST_TMPDIR/b.svg" "an apple"
+    assert_failure
+    assert_output --partial "No SVG in the reply"
+    [ ! -e "$BATS_TEST_TMPDIR/b.svg" ]
+}

@@ -29,6 +29,9 @@ The script handles the API key (`pass api/openrouter/image-editing`), SSE stream
 - `-s, --size` — `1K` (default), `2K`, `4K` (not pro: OpenRouter refuses it). `3` adds `8K` (measured 9344×7008 at 4:3); flash adds `0.5K`, but that fails through OpenRouter as of 2026-12 (its provider wants `512`, which OpenRouter refuses).
 - `-i, --image FILE` — input image for editing/blending; repeatable. Pro accepts up to 5 (identity preservation across subjects). An edit redraws the whole image (no mask): parts the prompt didn't mention can change too, so name what must stay. `3` answers JPEG even for `-o x.png` (the script warns and keeps the bytes): pin `.jpg`.
 
+- `--svg` — asks for SVG and saves the `<svg>` element from the reply text as `.svg`. Verified 2026-12 on `3`: hand-written flat vector code (polygons, named `<g>` groups, comments) that renders cleanly; no embedded raster.
+- Transparent background: say so in the prompt (`on a transparent background`); `3` then answers a PNG with real alpha. No flag needed.
+
 The script validates aspect/size against the chosen model and rejects unsupported combos before hitting the API.
 
 ## Common invocations
@@ -39,6 +42,7 @@ The script validates aspect/size against the chosen model and rejects unsupporte
 ./scripts/nano-banana.sh -s 4K -o product.jpg "studio shot of a wireless mouse"
 ./scripts/nano-banana.sh -i photo.jpg "make it look like a watercolor painting"
 ./scripts/nano-banana.sh -i a.jpg -i b.jpg -i c.jpg "blend these three subjects into a group portrait"
+./scripts/nano-banana.sh --svg -o logo.svg "flat minimalist fox logo"
 ./scripts/nano-banana.sh --no-stream "..."   # quieter, no SSE
 ```
 

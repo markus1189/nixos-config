@@ -30,6 +30,7 @@ Usage: $0 [opts] <prompt>
                    3 and flash also: 1:4 4:1 1:8 8:1
   -s, --size       1K (default), 2K, 4K (not pro)   (3 also: 8K; flash also: 0.5K)
   -i, --image FILE input image, repeatable (max 5 for pro)
+  --svg            ask for SVG and save it as .svg (the model answers it as text)
   --no-stream      disable SSE streaming
 
 Prompt must be a single (quoted) argument.
@@ -45,6 +46,7 @@ PROMPT=""
 ASPECT=""
 SIZE=""
 STREAM=1
+SVG=0
 IMAGES=()
 POSITIONAL=()
 API_URL="${NANO_BANANA_API_URL:-https://openrouter.ai/api/v1/chat/completions}"
@@ -59,6 +61,7 @@ while [ $# -gt 0 ]; do
     -s|--size) SIZE="$2"; shift 2 ;;
     -i|--image) IMAGES+=("$2"); shift 2 ;;
     --no-stream) STREAM=0; shift ;;
+    --svg) SVG=1; shift ;;
     -h|--help) usage ;;
     --) shift; POSITIONAL+=("$@"); break ;;
     -*) echo "Unknown flag: $1" >&2; usage ;;
@@ -72,6 +75,7 @@ if [ "${#POSITIONAL[@]}" -gt 1 ]; then
 fi
 PROMPT="${POSITIONAL[0]:-}"
 [ -n "$PROMPT" ] || usage
+[ "$SVG" = 0 ] || PROMPT+=$'\n\nOutput the result as one standalone SVG document.'
 
 case "$MODEL" in
   3)     MODEL="google/gemini-nano-banana-3" ;;
@@ -128,6 +132,7 @@ if [ -z "$OUTPUT" ]; then
     OUT_DIR="${TMPDIR:-/tmp}"
   fi
   OUTPUT="$OUT_DIR/nano-banana-$(date +%Y%m%d-%H%M%S).png"
+  [ "$SVG" = 0 ] || OUTPUT="${OUTPUT%.png}.svg"
 fi
 
 API_KEY=$(pass api/openrouter/image-editing)
@@ -171,6 +176,7 @@ if [ "$STREAM" = 1 ]; then
 
   DATA_URL=""
   RAW=""
+  TEXT=""
   # `|| [ -n "$line" ]`: an error body usually has no trailing newline.
   while IFS= read -r line || [ -n "$line" ]; do
     if [[ "$line" != data:* ]]; then
@@ -194,8 +200,9 @@ if [ "$STREAM" = 1 ]; then
 
     reasoning=$(jq -r '.choices[0].delta.reasoning // empty' <<<"$payload")
     [ -n "$reasoning" ] && printf '%s' "$reasoning" >&2
-    text=$(jq -r '.choices[0].delta.content // empty' <<<"$payload")
-    [ -n "$text" ] && printf '%s' "$text" >&2
+    # -j plus the x sentinel: $() would eat the newlines between SVG lines.
+    text=$(jq -j '.choices[0].delta.content // empty' <<<"$payload"; printf x); text=${text%x}
+    [ -n "$text" ] && printf '%s' "$text" >&2 && TEXT+="$text"
 
     url=$(jq -r '
       (.choices[0].delta.images[0].image_url.url
@@ -209,7 +216,7 @@ if [ "$STREAM" = 1 ]; then
     --config <(printf 'header = "Authorization: Bearer %s"\n' "$API_KEY"))
 
   echo >&2
-  if [ -z "$DATA_URL" ] && [ -n "$RAW" ]; then
+  if [ -z "$DATA_URL" ] && [ -z "$TEXT" ] && [ -n "$RAW" ]; then
     echo "No image returned. Response body:" >&2
     { jq . <<<"$RAW" 2>/dev/null || printf '%s' "$RAW"; } >&2
     echo >&2
@@ -229,9 +236,23 @@ else
     exit 1
   fi
   DATA_URL=$(jq -r '.choices[0].message.images[0].image_url.url // empty' <<<"$RESPONSE")
+  TEXT=$(jq -r '.choices[0].message.content // empty' <<<"$RESPONSE")
 fi
 
 unset API_KEY
+
+if [ "$SVG" = 1 ]; then
+  # First <svg through the last </svg>: the model wraps it in a markdown
+  # fence and prose.
+  if [[ "$TEXT" != *"<svg"*"</svg>"* ]]; then
+    echo "No SVG in the reply." >&2
+    exit 1
+  fi
+  SVG_DOC="<svg${TEXT#*<svg}"
+  printf '%s\n' "${SVG_DOC%</svg>*}</svg>" > "$OUTPUT"
+  echo "Saved: $OUTPUT (model: $MODEL, image/svg+xml)"
+  exit 0
+fi
 
 if [ -z "${DATA_URL:-}" ]; then
   echo "No image returned." >&2
