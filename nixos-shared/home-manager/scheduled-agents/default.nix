@@ -162,7 +162,11 @@ let
           the assignment shows it's still open; else ask in one line.
           Questions never replace work.
         - report-resolutions.md files since your last report hold my
-          answers: those items are settled, don't raise them again.
+          answers. Do what each says for its item: applied or killed →
+          don't raise it again, snoozed until a date or event → not
+          before then, ignored once → this run only; any other verb,
+          read literally. A snooze can predate your window: `rg` an
+          item in all report-resolutions.md before raising it.
         - Every item ends in a file plus the command to use it, or
           "dropped: tried X, failed because Y". Write only to
           $(stuff-today --default)/scheduled/, never next to my own
@@ -211,6 +215,12 @@ let
         Carry every open 🟢 of the previous report as "open since
         <digest date>"; recheck it and close it once the done-check
         holds. Merge findings that describe the same fix.
+        report-resolutions.md files since your previous report hold my
+        answers. Do what each says for its item: applied → closed,
+        killed → never again, snoozed until a date or event → skip it
+        until then, ignored once → skip it this run only; any other
+        verb, read literally. A snooze can predate your window: `rg` an
+        item in all report-resolutions.md before carrying it.
 
         Report, first line exactly "OPEN: <number of open 🟢>", then:
         open 🟢 oldest first, new 🟡, 🔴 one line each, closed since the
@@ -238,8 +248,12 @@ let
         Questions never replace work.
 
         report-resolutions.md files since your last report hold my
-        answers: those items are settled; count them in Follow-through,
-        don't raise them again.
+        answers; count them in Follow-through. Do what each says for its
+        item: applied or killed → don't raise it again, snoozed until a
+        date or event → not before then, ignored once → this run only;
+        any other verb, read literally. A snooze can predate your
+        window: `rg` an item in all report-resolutions.md before
+        raising it.
 
         Read files, not headings: topics span day dirs and old
         checkboxes go stale, so a topic's state is its
