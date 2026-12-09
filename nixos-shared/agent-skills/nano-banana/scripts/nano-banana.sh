@@ -7,14 +7,15 @@ usage() {
   cat >&2 <<EOF
 Usage: $0 [opts] <prompt>
 
-  -m, --model      flash (default, Gemini 3.1 Flash Image)
-                   pro   (Gemini 3 Pro Image)
+  -m, --model      3     (default, Nano Banana 3)
+                   flash (Nano Banana 2, Gemini 3.1 Flash Image)
+                   pro   (Nano Banana Pro, Gemini 3 Pro Image)
                    or any full OpenRouter model id
   -o, --out        output path (default: nano-banana-<timestamp>.<ext> in
                    \`stuff-today --default\`, else \${TMPDIR:-/tmp})
   -a, --aspect     1:1 2:3 3:2 3:4 4:3 4:5 5:4 9:16 16:9 21:9
-                   flash also: 1:4 4:1 1:8 8:1
-  -s, --size       1K (default), 2K, 4K   (flash also: 0.5K)
+                   3 and flash also: 1:4 4:1 1:8 8:1
+  -s, --size       1K (default), 2K, 4K   (3 also: 8K; flash also: 0.5K)
   -i, --image FILE input image, repeatable (max 5 for pro)
   --no-stream      disable SSE streaming
 
@@ -24,7 +25,7 @@ EOF
   exit 1
 }
 
-MODEL="flash"
+MODEL="3"
 OUTPUT=""
 USER_OUTPUT=0
 PROMPT=""
@@ -34,7 +35,7 @@ STREAM=1
 IMAGES=()
 POSITIONAL=()
 API_URL="${NANO_BANANA_API_URL:-https://openrouter.ai/api/v1/chat/completions}"
-# Overridable for tests; the 300s default covers slow 4K pro generations.
+# Overridable for tests; the 300s default covers slow 4K pro and 8K generations.
 MAX_TIME="${NANO_BANANA_MAX_TIME:-300}"
 
 while [ $# -gt 0 ]; do
@@ -60,10 +61,12 @@ PROMPT="${POSITIONAL[0]:-}"
 [ -n "$PROMPT" ] || usage
 
 case "$MODEL" in
-  flash) MODEL="google/gemini-3.1-flash-image-preview" ;;
-  pro)   MODEL="google/gemini-3-pro-image-preview" ;;
+  3)     MODEL="google/gemini-nano-banana-3" ;;
+  flash) MODEL="google/gemini-3.1-flash-image" ;;
+  pro)   MODEL="google/gemini-3-pro-image" ;;
 esac
 
+is_nb3()   { [[ "$MODEL" == *nano-banana-3* ]]; }
 is_flash() { [[ "$MODEL" == *flash* ]]; }
 is_pro()   { [[ "$MODEL" == *pro* ]]; }
 
@@ -71,7 +74,7 @@ is_pro()   { [[ "$MODEL" == *pro* ]]; }
 case "$ASPECT" in
   ""|1:1|2:3|3:2|3:4|4:3|4:5|5:4|9:16|16:9|21:9) ;;
   1:4|4:1|1:8|8:1)
-    is_flash || { echo "aspect_ratio $ASPECT is flash-only (got $MODEL)" >&2; exit 1; }
+    is_flash || is_nb3 || { echo "aspect_ratio $ASPECT needs flash or 3 (got $MODEL)" >&2; exit 1; }
     ;;
   *) echo "Unknown --aspect: $ASPECT" >&2; exit 1 ;;
 esac
@@ -79,6 +82,9 @@ esac
 # Size validation.
 case "$SIZE" in
   ""|1K|2K|4K) ;;
+  8K)
+    is_nb3 || { echo "image_size 8K is Nano Banana 3-only (got $MODEL)" >&2; exit 1; }
+    ;;
   0.5K)
     is_flash || { echo "image_size 0.5K is flash-only (got $MODEL)" >&2; exit 1; }
     ;;

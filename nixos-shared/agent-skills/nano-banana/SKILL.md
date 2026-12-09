@@ -1,6 +1,6 @@
 ---
 name: nano-banana
-description: "Generates images from text prompts, and edits or combines existing images (input files via -i), using Google's Nano Banana models (Gemini 3.1 Flash Image / Gemini 3 Pro Image) via OpenRouter. Use when the user asks to generate, create, or make an image/picture from a text description, to edit or restyle a photo or image (\"edit this photo\"), to combine or blend several images, or mentions Nano Banana."
+description: "Generates images from text prompts, and edits or combines existing images (input files via -i), using Google's Nano Banana models (Nano Banana 3, plus Nano Banana 2 / Pro) via OpenRouter. Use when the user asks to generate, create, or make an image/picture from a text description, to edit or restyle a photo or image (\"edit this photo\"), to combine or blend several images, or mentions Nano Banana."
 ---
 
 # nano-banana
@@ -19,14 +19,15 @@ The script handles the API key (`pass api/openrouter/image-editing`), SSE stream
 
 ## Model selection
 
-- **Default (`flash`)** — Gemini 3.1 Flash Image. Use for almost everything: cheap, fast, newest, "Pro-level quality at Flash speed."
-- **`-m pro`** — Gemini 3 Pro Image. Use only when the user explicitly asks for high quality, 4K, professional / commercial work, multi-subject identity preservation (3+ recognizable people), or precise in-image text rendering.
+- **Default (`3`)** — Nano Banana 3 (`google/gemini-nano-banana-3`, Dec 2026). Use for everything: newest, and the cheapest per output image ($0.03/M image tokens vs flash $0.06, pro $0.12).
+- **`-m flash`** — Nano Banana 2 (Gemini 3.1 Flash Image). Fallback when `3` errors.
+- **`-m pro`** — Nano Banana Pro (Gemini 3 Pro Image). Only when the user asks for it by name.
 
 ## Output controls
 
-- `-a, --aspect` — `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`. Flash-only adds `1:4`, `4:1`, `1:8`, `8:1`.
-- `-s, --size` — `1K` (default), `2K`, `4K`. Flash-only adds `0.5K`.
-- `-i, --image FILE` — input image for editing/blending; repeatable. Pro accepts up to 5 (identity preservation across subjects). An edit redraws the whole image (no mask): parts the prompt didn't mention can change too, so name what must stay. Flash answers JPEG even for `-o x.png` (the script warns and keeps the bytes): pin `.jpg` for flash.
+- `-a, --aspect` — `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`. `3` and flash add `1:4`, `4:1`, `1:8`, `8:1`.
+- `-s, --size` — `1K` (default), `2K`, `4K`. `3` adds `8K` (measured 9344×7008 at 4:3); flash adds `0.5K`, but that fails through OpenRouter as of 2026-12 (its provider wants `512`, which OpenRouter refuses).
+- `-i, --image FILE` — input image for editing/blending; repeatable. Pro accepts up to 5 (identity preservation across subjects). An edit redraws the whole image (no mask): parts the prompt didn't mention can change too, so name what must stay. `3` answers JPEG even for `-o x.png` (the script warns and keeps the bytes): pin `.jpg`.
 
 The script validates aspect/size against the chosen model and rejects unsupported combos before hitting the API.
 
@@ -35,9 +36,9 @@ The script validates aspect/size against the chosen model and rejects unsupporte
 ```bash
 ./scripts/nano-banana.sh "a red panda eating ramen"
 ./scripts/nano-banana.sh -a 16:9 -s 2K "wide cinematic mountain vista"
-./scripts/nano-banana.sh -m pro -s 4K -o product.png "studio shot of a wireless mouse"
+./scripts/nano-banana.sh -s 4K -o product.jpg "studio shot of a wireless mouse"
 ./scripts/nano-banana.sh -i photo.jpg "make it look like a watercolor painting"
-./scripts/nano-banana.sh -m pro -i a.jpg -i b.jpg -i c.jpg "blend these three subjects into a group portrait"
+./scripts/nano-banana.sh -i a.jpg -i b.jpg -i c.jpg "blend these three subjects into a group portrait"
 ./scripts/nano-banana.sh --no-stream "..."   # quieter, no SSE
 ```
 
