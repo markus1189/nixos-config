@@ -3,6 +3,19 @@
 # shellcheck shell=bash
 set -euo pipefail
 
+# Pro answers 503 "high demand" in bursts; a retry a few seconds later
+# usually gets through. The child exits 75 (EX_TEMPFAIL) only for that.
+if [ -z "${NANO_BANANA_CHILD:-}" ]; then
+  for delay in 10 30 0; do
+    rc=0; NANO_BANANA_CHILD=1 "$BASH" "$0" "$@" || rc=$?
+    [ "$rc" = 75 ] && [ "$delay" != 0 ] || exit "$rc"
+    echo "[$(date +%H:%M:%S)] model busy, retrying in ${delay}s" >&2
+    sleep "$delay"
+  done
+fi
+
+is_busy() { grep -qiE '503|high demand|overloaded|UNAVAILABLE'; }
+
 usage() {
   cat >&2 <<EOF
 Usage: $0 [opts] <prompt>
@@ -171,6 +184,7 @@ if [ "$STREAM" = 1 ]; then
     if [ -n "$err" ]; then
       echo >&2
       echo "API error: $err" >&2
+      is_busy <<<"$payload" && exit 75
       exit 1
     fi
 
@@ -195,6 +209,7 @@ if [ "$STREAM" = 1 ]; then
     echo "No image returned. Response body:" >&2
     { jq . <<<"$RAW" 2>/dev/null || printf '%s' "$RAW"; } >&2
     echo >&2
+    is_busy <<<"$RAW" && exit 75
     exit 1
   fi
 else
@@ -206,6 +221,7 @@ else
   if jq -e '.error' >/dev/null 2>&1 <<<"$RESPONSE"; then
     echo "API error:" >&2
     jq '.error' >&2 <<<"$RESPONSE"
+    is_busy <<<"$RESPONSE" && exit 75
     exit 1
   fi
   DATA_URL=$(jq -r '.choices[0].message.images[0].image_url.url // empty' <<<"$RESPONSE")
