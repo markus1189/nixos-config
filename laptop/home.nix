@@ -99,21 +99,6 @@ in
             # Nix owns the binary; the self-updater would only nag.
             update = "disable";
 
-            # Shell patterns match the whole command, so a rule without the
-            # trailing " *" only ever matches the bare command.
-            permissions = [
-              {
-                action = "shell";
-                resource = "git commit *";
-                effect = "ask";
-              }
-              {
-                action = "shell";
-                resource = "rm -f *";
-                effect = "ask";
-              }
-            ];
-
             providers = {
               # Not "requesty": that id merges in models.dev's built-in Requesty
               # catalog (171 models, mostly off our access list), and v2 dropped the
