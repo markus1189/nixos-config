@@ -19,14 +19,14 @@ The script handles the API key (`pass api/openrouter/image-editing`), SSE stream
 
 ## Model selection
 
-- **Default (`3`)** — Nano Banana 3 (`google/gemini-nano-banana-3`, Dec 2026). Use for everything: newest, and the cheapest per output image ($0.03/M image tokens vs flash $0.06, pro $0.12).
+- **Default (`3`)** — Nano Banana 3 (`google/gemini-nano-banana-3`, Dec 2026). Use for everything: newest and cheapest. Measured cost per image 2026-12: 1K $0.035 (flash $0.067, pro $0.137), 4K $0.115 (flash $0.151), 8K $0.34.
 - **`-m flash`** — Nano Banana 2 (Gemini 3.1 Flash Image). Fallback when `3` errors.
 - **`-m pro`** — Nano Banana Pro (Gemini 3 Pro Image). Only when the user asks for it by name.
 
 ## Output controls
 
 - `-a, --aspect` — `1:1`, `2:3`, `3:2`, `3:4`, `4:3`, `4:5`, `5:4`, `9:16`, `16:9`, `21:9`. `3` and flash add `1:4`, `4:1`, `1:8`, `8:1`.
-- `-s, --size` — `1K` (default), `2K`, `4K`. `3` adds `8K` (measured 9344×7008 at 4:3); flash adds `0.5K`, but that fails through OpenRouter as of 2026-12 (its provider wants `512`, which OpenRouter refuses).
+- `-s, --size` — `1K` (default), `2K`, `4K` (not pro: OpenRouter refuses it). `3` adds `8K` (measured 9344×7008 at 4:3); flash adds `0.5K`, but that fails through OpenRouter as of 2026-12 (its provider wants `512`, which OpenRouter refuses).
 - `-i, --image FILE` — input image for editing/blending; repeatable. Pro accepts up to 5 (identity preservation across subjects). An edit redraws the whole image (no mask): parts the prompt didn't mention can change too, so name what must stay. `3` answers JPEG even for `-o x.png` (the script warns and keeps the bytes): pin `.jpg`.
 
 The script validates aspect/size against the chosen model and rejects unsupported combos before hitting the API.

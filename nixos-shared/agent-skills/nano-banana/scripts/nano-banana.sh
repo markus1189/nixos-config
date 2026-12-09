@@ -28,7 +28,7 @@ Usage: $0 [opts] <prompt>
                    \`stuff-today --default\`, else \${TMPDIR:-/tmp})
   -a, --aspect     1:1 2:3 3:2 3:4 4:3 4:5 5:4 9:16 16:9 21:9
                    3 and flash also: 1:4 4:1 1:8 8:1
-  -s, --size       1K (default), 2K, 4K   (3 also: 8K; flash also: 0.5K)
+  -s, --size       1K (default), 2K, 4K (not pro)   (3 also: 8K; flash also: 0.5K)
   -i, --image FILE input image, repeatable (max 5 for pro)
   --no-stream      disable SSE streaming
 
@@ -94,7 +94,11 @@ esac
 
 # Size validation.
 case "$SIZE" in
-  ""|1K|2K|4K) ;;
+  ""|1K|2K) ;;
+  4K)
+    # Measured 2026-12: OpenRouter refuses 4K for the non-preview pro id only.
+    [[ "$MODEL" != google/gemini-3-pro-image ]] || { echo "image_size 4K is not offered for $MODEL: use -m 3" >&2; exit 1; }
+    ;;
   8K)
     is_nb3 || { echo "image_size 8K is Nano Banana 3-only (got $MODEL)" >&2; exit 1; }
     ;;

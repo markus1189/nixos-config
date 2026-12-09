@@ -94,6 +94,15 @@ body() { jq -r "$1" "$FAKE_BODY"; }
     [ ! -e "$FAKE_BODY" ]
 }
 
+@test "4K is refused for pro and accepted for 3" {
+    run banana --no-stream -m pro -s 4K "a cube"
+    assert_failure
+    assert_output --partial "4K is not offered"
+    [ ! -e "$FAKE_BODY" ]
+    banana --no-stream -s 4K "a cube"
+    [ "$(body .image_config.image_size)" = 4K ]
+}
+
 @test "0.5K is refused for 3 and accepted for flash" {
     run banana --no-stream -s 0.5K "a cube"
     assert_failure

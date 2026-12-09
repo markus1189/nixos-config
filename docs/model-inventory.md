@@ -58,7 +58,7 @@ for image/transcribe/emacs. Model slugs appear in **multiple independent files**
 | `google/gemini-3.5-flash`, `google/gemini-3.1-flash-lite` | `emacs-config.el` (gptel, OpenRouter) |
 | `google/gemini-nano-banana-3` | `nano-banana.sh:64` (default, OpenRouter) — 1K–8K, 8:1 verified 2026-12; 0.5K rejected by API |
 | `google/gemini-3.1-flash-image` | `nano-banana.sh:65` (flash, OpenRouter) |
-| `google/gemini-3-pro-image` | `nano-banana.sh:66` (pro, OpenRouter) |
+| `google/gemini-3-pro-image` | `nano-banana.sh:66` (pro, OpenRouter) — refuses 4K, measured 2026-12 |
 | `google/gemini-4-argon` | `transcribe.sh` primary (OpenRouter, `provider.zdr` → Vertex) — speaker turns in 3/3 runs vs 3.6/3.8-flash 2/5, ~$0.38/h audio, verified 2026-10 |
 
 ### OpenAI GPT (Requesty EU via Azure)
