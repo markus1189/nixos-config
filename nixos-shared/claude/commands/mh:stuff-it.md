@@ -39,6 +39,9 @@ filler. Interview me before assuming anything about the content
 that the conversation hasn't already settled (scope, emphasis, what
 to keep, slug): as many rounds as it takes, each question with a
 recommended default. Don't ask about what the chat already decided.
+Ask even when the environment says unattended: phone sessions
+answer. No way to ask at all? Take your recommended defaults, write
+the note, and list each default in an **Assumed** line.
 
 Only I decide. Your recommendations, and my follow-up questions on
 one, are not decisions: record them as options or recommendations
