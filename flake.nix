@@ -390,6 +390,22 @@
                 touch $out
               '';
 
+          # curl and pass are stubbed inside the suite: no network, no keys.
+          nano-banana-bats =
+            pkgs.runCommand "nano-banana-bats"
+              {
+                nativeBuildInputs = [
+                  batsWith
+                  pkgs.jq
+                  pkgs.file
+                ];
+              }
+              ''
+                cd ${./nixos-shared/agent-skills}
+                HOME=$TMPDIR bats tests/nano-banana.bats
+                touch $out
+              '';
+
           # curl is stubbed inside the suite: no network.
           hackernews-bats =
             pkgs.runCommand "hackernews-bats"
