@@ -28,7 +28,8 @@
 
 (one `##` per dive, no wrapper heading; `[story_id]` required — `.kb/series/hn-wrapup.md`
 indexes these. Metadata + tags = the same contract as the daily file ([deep-dives.md](deep-dives.md#dive-metadata-contract)): copy across, don't
-re-derive. Subsections `###` if the entry is long enough to need them.)
+re-derive. Subsections `###` if the entry is long enough to need them. A lead chase gets
+no `##`: its verdict and corrections go into its dive's entry.)
 
 ## Stories Noted (Not Dived)
 | Story | Pts | 💬 | Why Notable |

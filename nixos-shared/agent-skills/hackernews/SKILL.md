@@ -23,6 +23,7 @@ Top stories, search over stories and comments, and full comment threads, through
 ./scripts/hn-cli.sh -t COMMENT_ID            # one comment and its replies, headed by its story
 ./scripts/hn-cli.sh --delta FILE 50          # New/Movers tables against a daily file
 ./scripts/dive-prompt.sh --check N ID...     # deep-dive prompts; see references/deep-dives.md
+./scripts/dive-prompt.sh --chase N --slug S ID <<< "$LEAD"  # lead-chase prompt, same reference
 ```
 
 - **Search is exact**: typos are not matched and every word is required. `--fuzzy` turns
@@ -39,7 +40,7 @@ Top stories, search over stories and comments, and full comment threads, through
 | Task | Read |
 | --- | --- |
 | "check HN", "what's new", a briefing, the daily file | [references/briefing.md](references/briefing.md) |
-| Deep dive on a story, comment mining, artifacts, high-profile commenters | [references/deep-dives.md](references/deep-dives.md) and [deepdive-prompt.md](deepdive-prompt.md) |
+| Deep dive on a story, chasing a lead, comment mining, artifacts, high-profile commenters | [references/deep-dives.md](references/deep-dives.md), [deepdive-prompt.md](deepdive-prompt.md) and [chase-prompt.md](chase-prompt.md) |
 | "wrapup" | [references/wrapup.md](references/wrapup.md) |
 | Ranking stories against the user's interests (briefings, dives) | [references/interests.md](references/interests.md) |
 | Topic research ("HN discussions on X", "what does HN think about Y") | Research mode below |

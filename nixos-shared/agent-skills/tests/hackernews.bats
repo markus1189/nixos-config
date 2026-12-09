@@ -278,3 +278,54 @@ thread_fixture() {
     run cat "$BATS_TEST_TMPDIR/daily.md"
     assert_output $'# daily\n## Check 1\n\n## B [2]\n\n## A [1]'
 }
+
+@test "dive-prompt: --chase fills the chase template, the lead verbatim" {
+    answer firebase-item-300 firebase-item-300.json
+    run dive --chase 2 --slug jbellis 300 <<< $'- jbellis: {{odd}} & \\1 lead\n  https://example.com/x'
+    assert_success
+    assert_output "$BATS_TEST_TMPDIR/dives/chase-jbellis.prompt.md"
+    run cat "$output"
+    refute_output --partial "{{LEAD}}"
+    refute_output --partial "{{SLUG}}"
+    assert_output --partial "From the dive on \"Gains 51 points\""
+    assert_output --partial $'- jbellis: {{odd}} & \\1 lead\n  https://example.com/x'
+    assert_output --partial "mktemp -d -t chase-jbellis."
+    assert_output --partial "chase @ check 2"
+    assert_output --partial "\`$BATS_TEST_TMPDIR/dives/chase-jbellis.out.md\` holds only the document"
+}
+
+@test "dive-prompt: --chase needs a slug, one story and a lead on stdin" {
+    answer firebase-item-300 firebase-item-300.json
+    run dive --chase 1 300 <<< "lead"
+    assert_failure
+    assert_output --partial "--slug SLUG is required"
+    run dive --chase 1 --slug Bad_Slug 300 <<< "lead"
+    assert_failure
+    run dive --chase 1 --slug x 300 301 <<< "lead"
+    assert_failure
+    assert_output --partial "exactly one story id"
+    run dive --chase 1 --slug x 300 <<< "   "
+    assert_failure
+    assert_output --partial "empty lead"
+    run dive --check 1 chase-x
+    assert_failure
+    assert_output --partial "for --collect only"
+}
+
+@test "dive-prompt: --collect takes chase stems and refuses reference-style links" {
+    mkdir -p "$BATS_TEST_TMPDIR/dives"
+    printf '# daily\n## Check 1\n' > "$BATS_TEST_TMPDIR/daily.md"
+    echo "## A [1]" > "$BATS_TEST_TMPDIR/dives/1.out.md"
+    printf '## x: y: lead chase [1]\nsee [code][repo]\n\n[repo]:\n  https://example.com\n' \
+        > "$BATS_TEST_TMPDIR/dives/chase-x.out.md"
+    run dive --collect "$BATS_TEST_TMPDIR/daily.md" 1 chase-x
+    assert_failure
+    assert_output --partial "chase-x.out.md: 4:[repo]:"
+    run cat "$BATS_TEST_TMPDIR/daily.md"
+    assert_output $'# daily\n## Check 1'
+    echo "## x: y: lead chase [1]" > "$BATS_TEST_TMPDIR/dives/chase-x.out.md"
+    run dive --collect "$BATS_TEST_TMPDIR/daily.md" 1 chase-x
+    assert_success
+    run cat "$BATS_TEST_TMPDIR/daily.md"
+    assert_output $'# daily\n## Check 1\n\n## A [1]\n\n## x: y: lead chase [1]'
+}

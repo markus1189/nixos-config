@@ -22,6 +22,16 @@ earlier dive (`treemd -s "<Title> [ID]" hn-daily.md`) and dump only
 `-t ID --since "<date> <HH:MM of the Check heading that dive sits under>"`, then report what is
 new, reinforced or contradicted. Append it as `## <Title>: thread delta [ID]`.
 
+**Lead chase** (open what a lead points to and check it), also a subagent, one per lead:
+1. `scripts/dive-prompt.sh --chase N --slug SLUG ID <<< "$LEAD"`, with ID the story whose dive
+   holds the lead and `$LEAD` the entry copied verbatim from the dive's Leads. Prints
+   `chase-SLUG.prompt.md` ([`chase-prompt.md`](../chase-prompt.md) filled); spawn as above.
+2. `--collect` takes `chase-SLUG` next to IDs and appends `chase-SLUG.out.md`, heading
+   `## <who>: <what>: lead chase [ID]`. Its `Corrections to the lead` are what the dive got
+   wrong: say them in the chat next to the verdict.
+3. An artifact that is no Leads entry (a system card, a paper) gets a one-line lead naming it
+   and its URL, with ID the story it belongs to.
+
 Output is a `##` heading + metadata line + `###` subsections (Card, Leads, Discussion, Article,
 Cited Papers, Meta), see "Dive metadata contract" below. Dives before 2026-11-18 use the older
 set (TL;DR, Key Points, HN Discussion Themes, Notable Comments, Linked Artifacts).
@@ -89,7 +99,7 @@ The most valuable HN finds are often **linked in comments, not described** — s
 
 **During deep dives**: The sub-agent surfaces the few high-signal ones in a "Leads" section, best first; other links stay with their comment in Discussion. After every deep-dive batch, aggregate them into a dedicated **🔗 Artifacts & Papers** block in the response — its own section, never buried inside comment quotes. The block always appears; if no dive surfaced anything, say so in one line.
 
-**Chase proactively**: For 1–3 artifacts per batch that match User Interests, don't ask — fetch the README/gist/file immediately (read-only) and attach a 2–3 sentence verdict: what it actually is, whether it's worth adopting. Ask first only when a chase would become a rabbit hole (cloning repos, long papers, multi-repo spelunking).
+**Chase proactively**: For 1–3 artifacts per batch that match User Interests, don't ask — launch a [lead chase](#deep-dive-sub-agent) for each and give its Card verdict: what it actually is, whether it's worth adopting. Ask first only when a chase would become a rabbit hole (cloning repos, long papers, multi-repo spelunking).
 
 ### Comment Highlights — cross-cutting
 
@@ -107,11 +117,8 @@ Academic papers, formal institutional documents, and research cited in comments 
 
 For stories about **new model releases** (GPT, Claude, DeepSeek, Gemini, Llama, etc.): after presenting deep-dive summaries, **proactively offer to chase** the system card, technical report, or paper. Find them via the announcement URL, comments, or known locations (e.g., `deploymentsafety.openai.com`, arxiv, HuggingFace model cards). Distill: architecture, full benchmark grid (not cherry-picked), pricing, safety/alignment findings, and practical gotchas.
 
-**When the user asks to chase an artifact**:
-1. Fetch the actual content — `curl` the raw GitHub URL, read the file, present it
-2. Navigate the repo structure if needed (API: `https://api.github.com/repos/OWNER/REPO/contents/PATH`)
-3. Pull the commenter's history via Algolia for prior mentions
-4. Search GitHub/web for related work by the same person
+**When the user asks to chase an artifact**: a [lead chase](#deep-dive-sub-agent) per artifact; the
+template covers fetching, repo navigation and the commenter's history.
 
 ## High-Profile Commenters
 

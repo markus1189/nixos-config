@@ -13,7 +13,7 @@ One file per day, appended across sessions: `$(stuff-today --default)/hn-daily.m
 | Level | Content | Indexed |
 | --- | --- | --- |
 | `#` | file title | as series entry |
-| `##` | `Check N — HH:MM`; one per dive, ending in `[story_id]` | yes |
+| `##` | `Check N — HH:MM`; one per dive or lead chase, ending in `[story_id]` | yes |
 | `###` | briefing categories, New/Movers, dive subsections | no |
 
 - Filenames exact — a rename splits the series.
@@ -76,6 +76,7 @@ raw in Emacs. Rewrite it whole after every dive batch so it covers all of the da
 - Story reference is the bare `[story_id]`: searching it lands on the dive heading, and an
   `item?id=` link here would be noise in a raw buffer.
 - **Leads**: every dive's Leads, re-ranked across the day; URL alone on its own line.
+  A chased lead adds `<mark> chased: <verdict>` from its chase's Card.
 - **Threads**: what connects two or more of the day's stories; omit when nothing does.
 - Lines wrap at 80 columns; no tables.
 

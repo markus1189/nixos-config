@@ -73,8 +73,8 @@ One markdown document, in this shape:
 
 ### Leads
 
-- saagarjha's host-exec carve-out: agent may only write a binary to a fixed
-  path; one pre-approved `sandbox-exec` command runs it
+- saagarjha's host-exec carve-out (comment): agent may only write a binary
+  to a fixed path; one pre-approved `sandbox-exec` command runs it
   https://news.ycombinator.com/item?id=50527802
 
 ### Discussion
@@ -115,12 +115,14 @@ These parts are parsed by scripts, so they are exact:
   Free tags are lowercase, hyphenated and specific (`lean4`, `sondehub`, `cricut`), not looser restatements of a canonical one. Omit the `|` and everything after it when nothing qualifies.
 - The section names `Card`, `Leads`, `Discussion`, `Article`, in that order: the caller pulls the Card's first line and the Leads into the day's digest. Leads appears even when empty, as "none", so the caller can tell "nothing found" from "forgot". Other sections are dropped when they have nothing to say.
 - `{{OUT_FILE}}` holds only the document, with no preamble or sign-off, because it is appended verbatim to the daily file. Your final message is just that path.
+- Links are inline, `[text](url)` or a bare URL. No reference-style definitions (`[label]: url`) and no `[text][label]`: the daily file is one markdown document holding many dives, where labels are global and one dive's `[repo]` silently resolves to another's. `--collect` refuses a file with definitions.
 
 ### What each section is for
 
 - **Card** — lets them decide in ten seconds whether to read on, so it fits on a screen without scrolling. Its first line is a mark and one sentence of verdict: 🟢 the dive is worth reading in full, 🟡 the card is enough, ⚪ skip. Below it, a handful of labelled fragments (`What:`, `Catch:`, `HN:`, …).
 - **Leads** — the few things they would regret not opening. This section is copied to the top of the day's file next to every other dive's, so each entry competes for attention with the whole day; a long list here means none of it gets opened. A lead is someone's own work shown concretely enough to adopt or learn from, on one of the reader's interests: a setup described in a comment, dotfiles, a gist, an AGENTS.md or SKILL.md, a small self-built tool. Most threads hold between none and three; "none" is a normal result. Best first; each says what it is, who dropped it and why it is worth the click.
   - Not leads: the story's own project and the links in its article (the Article section has them), tools merely named as alternatives, products, vendor pitches, documentation pages. Where one of those matters to the argument, its URL sits with the comment that brings it up in Discussion.
+  - Each claim in a lead names its source: `(comment)`, `(reply ID)` for a reply or another comment, or `(page)` only for a page you fetched in this dive. What you know or guess about a page you did not fetch stays out; write "linked page not read" instead. Identities (author, byline, employer) follow the ⭐ rule: from the thread, or `unchecked`. Leads get chased, and chases of earlier dives found every lead misattributed: a linked post's numbers credited to a one-line comment, two comments merged into one recipe, a byline invented.
 - **Discussion** — the main section. It opens with a map of the themes, one bullet each, so the whole argument is visible before any detail; each bullet repeats as that theme's `####` heading (`mark claim · weight · outcome`; 🔴 against, 🟢 for, 🟡 split or aside). Under each heading come its comments, most insightful and contrarian first, and a last line on what went unanswered, if anything did.
   - The thread holds more comments than are worth their time, and choosing among them is most of your job. A comment earns an entry when it adds something the entries above it don't: a claim, a counter-argument, a technique, a first-hand report, a lead, a correction. Agreement and restatement add a name at most, as `(+user)` on the entry they echo. A big thread makes a long dive only when it holds that much.
   - An entry is `username: point`, then the comment's `item?id=` URL. Quote verbatim where the wording itself carries the point; otherwise the fragment is enough.
