@@ -469,6 +469,9 @@
       EDITOR = "${pkgs.vim}/bin/vim";
       VISUAL = "emacsclient -c -a vim";
       "_JAVA_AWT_WM_NONREPARENTING" = "1";
+      # Headless Chrome still plays audio. An explicit `agent-browser --args`
+      # replaces this, so it must repeat the flag.
+      AGENT_BROWSER_ARGS = "--mute-audio";
     };
 
     interactiveShellInit = ''
