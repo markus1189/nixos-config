@@ -417,7 +417,11 @@ else
         END {
           for ($t = $len; $t < $dur - 60; $t += $len) {
             ($best) = sort { abs($a - $t) <=> abs($b - $t) } grep { abs($_ - $t) <= $win } @mid;
-            push @c, sprintf "%.2f", $best // $t;
+            $cut = $best // $t;
+            # The loop guard tests the nominal cut; a pause can pull the real
+            # one past it and leave a tail under 60s.
+            last if $dur - $cut < 60;
+            push @c, sprintf "%.2f", $cut;
           }
           print join ",", @c;
         }' "$CHUNK_LEN_SEC" "$CUT_WINDOW_SEC" "$DURATION_SEC")"
