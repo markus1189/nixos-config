@@ -1432,7 +1432,16 @@ string). It returns t if a new completion is found, nil otherwise."
 
 (use-package verb
   :ensure t
-  :defer t)
+  :defer t
+  :custom
+  ;; Keep the visible response alive until the next one takes its place.
+  (verb-auto-kill-response-buffers 1)
+  :config
+  (add-to-list 'display-buffer-alist
+               '("\\`\\*HTTP Response\\(?: [0-9]+\\)?\\*\\'"
+                 display-buffer-in-side-window
+                 (side . right)
+                 (window-width . 0.5))))
 
 (use-package org
   :ensure nil
