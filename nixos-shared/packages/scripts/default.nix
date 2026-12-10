@@ -200,7 +200,9 @@ rec {
       fi
 
       target="$day-$host"
-      mkdir -p "$target"
+      # flameshot savePath points into screenshots/; a missing dir makes it
+      # silently write Today/screenshots.png instead
+      mkdir -p "$target/screenshots"
       # Atomic swap: readers (flameshot, rofi-today) never see a missing link
       ln -sfn "$target" "$link.tmp.$$"
       mv -Tf "$link.tmp.$$" "$link"

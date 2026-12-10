@@ -490,8 +490,8 @@ in
             saveAfterCopy=true
             ; flameshot 14 defaults to xdg-desktop-portal capture; xmonad has no portal
             useX11LegacyScreenshot=true
-            ; Symlink to today's Stuff directory, managed by stuff-today
-            savePath=${config.home.homeDirectory}/Stuff/Today
+            ; Today is a symlink managed by stuff-today, which creates screenshots/
+            savePath=${config.home.homeDirectory}/Stuff/Today/screenshots
             uiColor=#ee8903
 
             [Shortcuts]
