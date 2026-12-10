@@ -152,7 +152,8 @@ Syntax notes:
 ## Important Locations
 
 1. ~/mounts/rclone = rclone FUSE mounts (Ablage =
-   ~/mounts/rclone/gdrive/Ablage); NO recursive walk
+   ~/mounts/rclone/gdrive/Ablage; work Drive = gdrive-work,
+   laptops only); NO recursive walk
    (`find`/`fd`/`rg`), it blows the timeout; `ls` the likely dir
    instead
 2. ~/Syncthing (/ePubs for eBooks)
