@@ -56,6 +56,8 @@
     owner = config.my.userName;
   };
 
+  my.rcloneGdriveWork = true;
+
   # himalaya IMAP app passwords; encrypted for laptops only
   age.secrets.gmail-work = {
     file = ../secrets/gmail-work.age;
