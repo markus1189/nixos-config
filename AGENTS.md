@@ -62,6 +62,11 @@ shared declarations in `nixos-shared/runtime-secrets.nix` plus per-module
 inside `secrets/`** with the bare basename: `cd secrets && agenix -e <f>.age`;
 the rules are keyed by basename and looked up relative to the cwd.
 
+Without a TTY, `agenix -e` ignores `$EDITOR` and encrypts stdin, so empty
+stdin silently writes an empty secret: `agenix -e <f>.age < plaintext`.
+Decrypting needs Markus's key passphrase; instead check that the `.age` file
+is the plaintext's size larger than an empty encryption to the same recipients.
+
 ## Building
 
 `nh` (all hosts, `nixos-shared/common-programs.nix`) is the rebuild front
