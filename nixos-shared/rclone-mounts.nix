@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
 let
   # Shared by every mount; rclone namespaces beneath it per remote
@@ -130,38 +135,54 @@ let
 
 in
 {
-  # Provides the fusermount/fusermount3 setuid wrappers rclone mount needs.
-  # Defaulted to true in nixpkgs until 0e251e2 flipped it off.
-  programs.fuse.enable = true;
+  options.my.rcloneGdriveWork = lib.mkEnableOption "the work Google Drive mount (secret readable by laptops only)";
 
-  age = {
-    secrets = {
-      rclonePremiumize = {
-        file = ../secrets/rclone-premiumize.age;
-        name = "rclone/premiumize";
-        owner = config.my.userName;
-      };
+  config = {
+    # Provides the fusermount/fusermount3 setuid wrappers rclone mount needs.
+    # Defaulted to true in nixpkgs until 0e251e2 flipped it off.
+    programs.fuse.enable = true;
 
-      rcloneGDrive = {
-        file = ../secrets/rclone-gdrive.age;
-        name = "rclone/gdrive";
-        owner = config.my.userName;
+    age = {
+      secrets = {
+        rclonePremiumize = {
+          file = ../secrets/rclone-premiumize.age;
+          name = "rclone/premiumize";
+          owner = config.my.userName;
+        };
+
+        rcloneGDrive = {
+          file = ../secrets/rclone-gdrive.age;
+          name = "rclone/gdrive";
+          owner = config.my.userName;
+        };
+
+        rcloneGDriveWork = lib.mkIf config.my.rcloneGdriveWork {
+          file = ../secrets/rclone-gdrive-work.age;
+          name = "rclone/gdrive-work";
+          owner = config.my.userName;
+        };
       };
     };
-  };
 
-  systemd = {
-    services = {
-      rclonePremiumizeMount = mkMount {
-        mountPoint = "/home/${config.my.userName}/mounts/rclone/premiumize";
-        configFile = config.age.secrets.rclonePremiumize.path;
-        remote = "premiumize";
-      };
+    systemd = {
+      services = {
+        rclonePremiumizeMount = mkMount {
+          mountPoint = "/home/${config.my.userName}/mounts/rclone/premiumize";
+          configFile = config.age.secrets.rclonePremiumize.path;
+          remote = "premiumize";
+        };
 
-      rcloneGdriveMount = mkMount {
-        mountPoint = "/home/${config.my.userName}/mounts/rclone/gdrive";
-        configFile = config.age.secrets.rcloneGDrive.path;
-        remote = "gdrive";
+        rcloneGdriveMount = mkMount {
+          mountPoint = "/home/${config.my.userName}/mounts/rclone/gdrive";
+          configFile = config.age.secrets.rcloneGDrive.path;
+          remote = "gdrive";
+        };
+
+        rcloneGdriveWorkMount = lib.mkIf config.my.rcloneGdriveWork (mkMount {
+          mountPoint = "/home/${config.my.userName}/mounts/rclone/gdrive-work";
+          configFile = config.age.secrets.rcloneGDriveWork.path;
+          remote = "gdrive-work";
+        });
       };
     };
   };

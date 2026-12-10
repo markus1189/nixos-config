@@ -1175,6 +1175,7 @@ in
         "file://${config.home.homeDirectory}/mounts/rclone/premiumize"
         "file://${config.home.homeDirectory}/mounts/rclone/gdrive"
         "file://${config.home.homeDirectory}/mounts/rclone/gdrive/Ablage"
+        "file://${config.home.homeDirectory}/mounts/rclone/gdrive-work"
       ];
     };
   };
