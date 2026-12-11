@@ -117,20 +117,26 @@ in
       }
 
       # Grid of $PWD with dated screenshots (YYYY-MM-DD_HH-MM[_N].png, as
-      # the screenshot tool names them) folded into one summary line
+      # the screenshot tool names them) folded into one summary line.
+      # Flameshot saves to screenshots/, which stuff-today creates every day,
+      # so an empty one is hidden; root-level shots are the older layout.
       function _stuff_ls() {
         emulate -L zsh
         setopt extended_glob null_glob
         local -a dirs shots files
+        local pat='<->-<->-<->_<->-<->(_<->|).png'
         dirs=( *(/) )
-        shots=( <->-<->-<->_<->-<->(_<->|).png(.) )
+        shots=( $~pat(.) screenshots/$~pat(.) )
+        local -a empty=( screenshots(/^F) )
+        (( $#empty )) && dirs=( ''${dirs:#screenshots} )
         files=( *(^/) )
         files=( ''${files:|shots} )
         (( $#dirs )) && ${pkgs.eza}/bin/eza -d --classify=always $dirs
         (( $#dirs && $#files )) && print
         (( $#files )) && ${pkgs.eza}/bin/eza $files
         if (( $#shots )); then
-          local from=''${shots[1]#*_} to=''${shots[-1]#*_}
+          local -a names=( ''${(o)shots:t} )
+          local from=''${names[1]#*_} to=''${names[-1]#*_}
           print "\n+ $#shots screenshots ''${''${from[1,5]}/-/:}–''${''${to[1,5]}/-/:} ($(du -ch $shots | tail -1 | cut -f1))"
         fi
       }
