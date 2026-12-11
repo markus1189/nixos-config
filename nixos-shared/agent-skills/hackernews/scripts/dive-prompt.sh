@@ -27,7 +27,8 @@ DIR/chase-SLUG.prompt.md; the subagent writes DIR/chase-SLUG.out.md.
                   chase-SLUG argument, to FILE in argument order; fails
                   without appending anything if one is missing or empty or
                   holds a reference-style link definition, or if FILE does
-                  not exist or has no '## Check N' heading
+                  not exist or has no '## Check N' heading; then prints each
+                  section's heading, Card, Leads, Cited Papers and Corrections
   --dir DIR       default: \${TMPDIR:-/tmp}/hn-dives/$(date +%F)
 EOF
 }
@@ -72,6 +73,15 @@ if [[ -n "$COLLECT" ]]; then
         { echo; cat "$DIR/$id.out.md"; } >> "$COLLECT"
     done
     echo "appended ${#IDS[@]} sections to $COLLECT"
+    # The 🔗 block and chase verdicts are built from these; cutting them out of the daily file
+    # by hand took four passes and once took a comment id from the wrong bullet.
+    for id in "${IDS[@]}"; do
+        echo
+        awk 'NR == 1 { print; next }
+             /^## / { keep = 0 }
+             /^### / { keep = /^### (Card|Leads|Cited Papers|Corrections)/ }
+             keep' "$DIR/$id.out.md"
+    done
     exit 0
 fi
 

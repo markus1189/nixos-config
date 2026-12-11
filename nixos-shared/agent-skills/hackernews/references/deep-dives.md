@@ -12,10 +12,11 @@ structured markdown summary, keeping the raw content out of the main context.
    directory) fills the template from Firebase, [interests.md](interests.md) and the
    [Tag vocabulary](#tag-vocabulary), and prints one prompt path per ID.
 2. Spawn one subagent per path, all in parallel, with the prompt `Read <path> and follow it.`
-   Each writes its dive to `ID.out.md` next to the prompt; read those for the 🔗/💬 blocks below.
+   Each writes its dive to `ID.out.md` next to the prompt; read those for the 💬 block below.
 3. `scripts/dive-prompt.sh --collect "$(stuff-today --default)/hn-daily.md" ID...` appends
-   them verbatim in the given order, or nothing if one is missing. Run it only after every
-   subagent's completion notification (a path message can come earlier): `ID.out.md` appears before its subagent stops rewriting it.
+   them verbatim in the given order, or nothing if one is missing, then prints each one's
+   heading, Card, Leads, Cited Papers and a chase's Corrections: build the 🔗 block from that. Run it only after every
+   subagent's completion notification (a path or Card message can come earlier): `ID.out.md` appears before its subagent stops rewriting it.
 
 **Re-dive** (story already dived today): don't repeat the dive. Have the subagent read the
 earlier dive (`treemd -s "<Title> [ID]" hn-daily.md`) and dump only

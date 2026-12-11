@@ -329,3 +329,15 @@ thread_fixture() {
     run cat "$BATS_TEST_TMPDIR/daily.md"
     assert_output $'# daily\n## Check 1\n\n## A [1]\n\n## x: y: lead chase [1]'
 }
+
+@test "dive-prompt: --collect prints heading, Card, Leads, Cited Papers and Corrections of each section" {
+    mkdir -p "$BATS_TEST_TMPDIR/dives"
+    printf '# daily\n## Check 1\n' > "$BATS_TEST_TMPDIR/daily.md"
+    printf '## A [1]\nmeta\n### Card\ncard\n### Leads\n- lead\n### Discussion\n- talk\n### Cited Papers & Research\n- paper\n### Meta\nm\n' \
+        > "$BATS_TEST_TMPDIR/dives/1.out.md"
+    printf '## x: y: lead chase [1]\n### Card\nverdict\n### Corrections to the lead\n- fix\n### Links\n- l\n' > "$BATS_TEST_TMPDIR/dives/chase-x.out.md"
+    run dive --collect "$BATS_TEST_TMPDIR/daily.md" 1 chase-x
+    assert_success
+    assert_output "appended 2 sections to $BATS_TEST_TMPDIR/daily.md
+"$'\n## A [1]\n### Card\ncard\n### Leads\n- lead\n### Cited Papers & Research\n- paper\n\n## x: y: lead chase [1]\n### Card\nverdict\n### Corrections to the lead\n- fix'
+}
