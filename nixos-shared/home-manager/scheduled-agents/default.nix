@@ -149,8 +149,8 @@ let
           updated with it). Findings as diffs; never commit or push.
         - Looking ahead: dates, deadlines, meetings in the next 7
           days (notes, meeting records, autogen/autogen-calendar-*.md,
-          ~/Syncthing/remind/: abfallkalender.rem fires the day before
-          the collection).
+          `remind -q ~/Syncthing/remind/reminders DATE`, which pulls in
+          abfallkalender.rem; that fires the day before the collection).
         - Threads with `Pace: daily` in ~/Stuff/threads/: work each one
           (state, dates, next step) and log the look.
         - Do the things that move things the most, and finish
