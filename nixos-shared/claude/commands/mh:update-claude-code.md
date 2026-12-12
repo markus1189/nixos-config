@@ -15,9 +15,10 @@ Update claude-code in nixpkgs. Arguments: $ARGUMENTS
   gone (#556673), any reference to it is stale.
 - `pkgs/applications/editors/vscode/extensions/anthropic.claude-code/default.nix`
   — one vsix hash per arch; the only `.nix` file the update changes.
-- Upstream: `curl -s
-  https://registry.npmjs.org/@anthropic-ai/claude-code/latest | jq -r
-  .version`
+- Upstream: `curl -fsSL
+  https://downloads.claude.ai/claude-code-releases/latest`, the URL
+  `update.sh` reads its default version from. npm's `latest` dist-tag
+  can trail it, and a NEW taken from npm names the branch wrong.
 
 ## Policy (not negotiable)
 - **Never dispatch the CI review unless the user asks.**
@@ -68,7 +69,7 @@ them are not.
    branch's manifest is ahead of master and is not OLD. Stop and
    report if OLD == NEW.
 2. Branch `claude-code-OLD-to-NEW`. If your own earlier update PR is
-   still open and npm has moved past it, branch fresh from `master` to
+   still open and upstream has moved past it, branch fresh from `master` to
    the newest version rather than extending it — identical net diff,
    no force-push, supersedes the old PR. If `master` restructured the
    packaging under your open draft: reset to fresh `master`, re-run the
@@ -86,13 +87,14 @@ them are not.
    different bug; recover with `git checkout -- pkgs/`, never by
    hand-editing. The updater owns every version and hash — **never
    hand-edit them** (one exception: the vsix-hash gotcha).
-4. Re-read NEW from `manifest.zst.json` — npm, `downloads.claude.ai` and
-   the VS Marketplace publish on independent timelines, so trust the
-   file over the npm check for titles and commit subjects. If the
+4. Re-read NEW from `manifest.zst.json` — `downloads.claude.ai` and
+   the VS Marketplace publish on independent timelines, and a release
+   can land between the check and the updater run, so trust the
+   file over the upstream check for titles and commit subjects. If the
    extension still shows OLD the marketplace hasn't published yet:
    drop the extension commit and ship the `claude-code` bump
    alone. If NEW differs from the name of a branch you created fresh
-   in step 2 (npm was ahead of `downloads.claude.ai`), `git branch -m
+   in step 2 (a release landed after the upstream check), `git branch -m
    claude-code-OLD-to-NEW` before the first push; never rename an
    existing PR branch. Then `nix fmt
    pkgs/applications/editors/vscode/extensions/anthropic.claude-code/default.nix`
