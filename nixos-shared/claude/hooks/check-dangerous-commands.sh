@@ -35,6 +35,15 @@ set -euo pipefail
 #                          does not match. The cost is positional precision:
 #                          `find . -newer /` now matches too. A false positive
 #                          costs one retry; a false negative costs a full walk.
+#   - dangerous-pkill-full: pkill -f/--full. The pattern is matched against
+#                          full command lines, and the shell running pkill
+#                          carries the pattern in its own, so it kills itself
+#                          (rc 144) and any other shell that mentions it:
+#                          four times on 2026-12-11, once a running game.
+#                          A pattern opening with a bracket class ('[g]ame')
+#                          cannot match its own text, so it passes. Anchored
+#                          on the command node like dangerous-walk-root, so
+#                          sudo, nix shell and , wrappers are caught too.
 # ============================================================================
 
 DANGEROUS_RULES=$(cat <<'YAML'
@@ -99,6 +108,26 @@ rule:
         stopBy: end
         kind: word
         regex: '^(/|/home/markus/?|~/?|/nix/store/?)$'
+---
+id: dangerous-pkill-full
+language: bash
+severity: error
+message: dangerous
+rule:
+  all:
+    - kind: command
+    - has:
+        stopBy: end
+        kind: word
+        regex: '^(.*/)?pkill$'
+    - has:
+        stopBy: end
+        kind: word
+        regex: '^(--full|-[a-z0-9]*f[a-z0-9]*)$'
+    - not:
+        has:
+          stopBy: end
+          regex: '^[''"]?\[[^]]+\]'
 YAML
 )
 readonly DANGEROUS_RULES
@@ -123,6 +152,20 @@ EOF
 block_dangerous_command() {
     local rule_id="$1"
     case "$rule_id" in
+      dangerous-pkill-full)
+        cat >&2 << 'EOF'
+ERROR: Dangerous command blocked: pkill -f matches its own shell
+
+pkill -f matches the pattern against full command lines, and the shell
+running this command contains the pattern too: it kills itself (rc 144)
+and any other process whose command line mentions it.
+
+Instead:
+  - pkill -x NAME (exact process name), or kill a PID from pgrep -x NAME
+  - or bracket the first character: pkill -f '[g]ame.exe'
+pgrep -f has the same self-match: kill $(pgrep -f X) kills the shell too.
+EOF
+        ;;
       dangerous-walk-root)
         cat >&2 << 'EOF'
 ERROR: Dangerous command blocked: find/fd rooted at /, ~, /home/markus, or /nix/store

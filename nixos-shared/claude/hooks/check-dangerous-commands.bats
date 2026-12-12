@@ -503,6 +503,56 @@ setup() {
 }
 
 # ============================================================================
+# pkill -f — the pattern also matches the shell running pkill
+# ============================================================================
+
+@test "is_dangerous_command: pkill -f blocked" {
+    run is_dangerous_command 'pkill -f gunner3.exe'
+    assert_success
+    assert_output "dangerous-pkill-full"
+}
+
+@test "is_dangerous_command: pkill with combined -9f flags blocked" {
+    run is_dangerous_command 'pkill -9f wine'
+    assert_success
+}
+
+@test "is_dangerous_command: pkill --full after another command blocked" {
+    run is_dangerous_command 'sleep 1; pkill --full foo'
+    assert_success
+}
+
+@test "is_dangerous_command: pkill -f by store path blocked" {
+    run is_dangerous_command '/run/current-system/sw/bin/pkill -f foo'
+    assert_success
+}
+
+@test "is_dangerous_command: pkill -f with bracketed pattern allowed" {
+    run is_dangerous_command "pkill -f '[g]unner3.exe'"
+    assert_failure
+}
+
+@test "is_dangerous_command: pkill -x allowed" {
+    run is_dangerous_command 'pkill -x gunner3.exe'
+    assert_failure
+}
+
+@test "is_dangerous_command: pkill with a signal name allowed" {
+    run is_dangerous_command 'pkill -SIGTERM foo'
+    assert_failure
+}
+
+@test "is_dangerous_command: pgrep -f allowed" {
+    run is_dangerous_command 'pgrep -f foo'
+    assert_failure
+}
+
+@test "is_dangerous_command: pkill -f in echo string allowed" {
+    run is_dangerous_command 'echo "pkill -f foo"'
+    assert_failure
+}
+
+# ============================================================================
 # main() — the nix escape hatch exempts the rm rules only.
 # ============================================================================
 
@@ -539,4 +589,10 @@ run_hook() {
     run run_hook 'nix run nixpkgs#fd -- foo /home/markus/repos'
     assert_success
     assert_output --partial '"permissionDecision": "allow"'
+}
+
+@test "main: pkill -f blocked even under nix shell" {
+    run run_hook 'nix shell nixpkgs#procps --command pkill -f foo'
+    assert_failure 2
+    assert_output --partial 'pkill -f matches its own shell'
 }

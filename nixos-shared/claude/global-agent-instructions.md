@@ -139,7 +139,9 @@ Syntax notes:
 1. Extensive tmux use, access pane '123's content via global %-id:
   `tmux capture-pane -p -t '%123'`
 2. Hook-blocked: `rm -rf` (use `rm -r`); `find`/`fd` rooted at `/`,
-   `~`, `/home/markus`, `/nix/store`: scope to a subpath, or use `rg`
+   `~`, `/home/markus`, `/nix/store`: scope to a subpath, or use `rg`;
+   `pkill -f` (kills its own shell; `pgrep -f` lists it too): `pkill -x
+   NAME` or `'[n]ame'`
 3. **grep**: `grep` in Bash is Claude Code's ugrep: backreferences
    (`\1`) fail with rc 2; use `rg` or `command grep`
 
