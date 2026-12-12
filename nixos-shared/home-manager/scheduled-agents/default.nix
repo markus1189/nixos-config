@@ -151,6 +151,8 @@ let
           days (notes, meeting records, autogen/autogen-calendar-*.md,
           `remind -q ~/Syncthing/remind/reminders DATE`, which pulls in
           abfallkalender.rem; that fires the day before the collection).
+        - ~/Syncthing/index-notes/notes/: my brain dump, an open
+          source of opportunities. Read-only.
         - Threads with `Pace: daily` in ~/Stuff/threads/: work each one
           (state, dates, next step) and log the look.
         - Do the things that move things the most, and finish
