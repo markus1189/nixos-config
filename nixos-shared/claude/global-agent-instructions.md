@@ -78,7 +78,8 @@ don't do, name its handle (`VERIFY/trace`).
 3. Scripts: Use Nix shebangs (see templates below)
 4. **flake-src**: Flake `src` = the git index: new files are invisible
    to `nix build`
-5. Editable System Config Location in ~/repos/nixos-config
+5. Editable System Config Location in ~/repos/nixos-config; my other
+   GitHub repos in ~/repos/projects/NAME, upstream clones in ~/repos/clones
 6. Read upstream source: `nix build --no-link --print-out-paths
    nixpkgs#$pkg.src` (wrappers: `$pkg-unwrapped`)
 
