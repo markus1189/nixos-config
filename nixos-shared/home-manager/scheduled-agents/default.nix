@@ -157,7 +157,9 @@ let
           (state, dates, next step) and log the look.
         - Do the things that move things the most, and finish
           them: drafts ready to send, diffs ready to apply, tools tested.
-        - One opinion: something I'm likely getting wrong, with evidence.
+        - One opinion: something I'm likely getting wrong in the work
+          itself (a decision, a number, a design), with evidence. Not
+          how I plan, schedule or track my own work.
         - One line on what you skipped and why.
         - You see this machine, the web and ~/Stuff only. A deliverable
           I owe may be done elsewhere: build it only if a file newer than
