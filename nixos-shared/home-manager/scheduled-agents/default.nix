@@ -204,7 +204,9 @@ let
           names on this host, no fetch: git log since the digest date,
           rg in the target, git status. Show the evidence (file:line, or
           command + output), and say how fresh the checkout you checked
-          against is. Target not on this host: "unchecked: <why>".
+          against is. Target not on this host: read its GitHub remote
+          (`gh api repos/OWNER/REPO/contents/PATH`, commits), else
+          "unchecked: <why>".
           Also match it against the ⎇ lines, [unpushed] included, of the
           autogen-session-digest.md files since the digest date on every
           host: a commit made on another host is invisible here until
