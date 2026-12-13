@@ -104,7 +104,8 @@ One table per category, categories at `###`:
 - Title links to the HN thread; `hn-cli.sh` prints that URL for every story.
 - No rank column (meaningless after the fetch). ID column stays — it feeds `--thread`.
 - Note = one clause of reasoning: the angle, `🎯` if dive-worthy, or why skipped. Empty is
-  fine; restating the title is noise.
+  fine; restating the title is noise. A severity or scope claim from the title alone says so
+  ("per title"); a dive confirms or narrows it.
 
 ### Delta presentation format
 
