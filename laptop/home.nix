@@ -1191,6 +1191,9 @@ in
       defaultApplications = {
         "application/pdf" = [ "org.pwmt.zathura.desktop" ];
         "inode/directory" = [ "emacs-dired.desktop" ];
+        "x-scheme-handler/http" = [ "firefox.desktop" ];
+        "x-scheme-handler/https" = [ "firefox.desktop" ];
+        "text/html" = [ "firefox.desktop" ];
         "x-scheme-handler/tg" = [ "telegramdesktop.desktop" ];
         "x-scheme-handler/msteams" = [ "teams.desktop" ];
       };
