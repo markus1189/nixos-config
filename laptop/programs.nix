@@ -49,6 +49,7 @@
         feh
         figlet
         file
+        config.home-manager.users.markus.programs.firefox.finalPackage
         foo2zjs
         fortune
         gcc
