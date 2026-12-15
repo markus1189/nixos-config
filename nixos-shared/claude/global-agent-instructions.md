@@ -95,7 +95,8 @@ set -euo pipefail
 Python: global `python3` (`nixos-shared/python-env.nix`) ships
 requests, httpx, pyyaml, rich, beautifulsoup4, lxml, defusedxml, lz4,
 python-dateutil, numpy, pandas, openpyxl, scipy, matplotlib, pillow,
-psutil, pygments, pytest, tiktoken. No pip. Use `#!/usr/bin/env python3` directly.
+psutil, pygments, pytest, tiktoken, playwright (Chromium on laptops;
+`require('playwright')` works in node too). No pip. Use `#!/usr/bin/env python3` directly.
 In a project dir with direnv/devShell, `python3` is the project's. On
 `ModuleNotFoundError` for a listed package, rerun with
 `/run/current-system/sw/bin/python3`.

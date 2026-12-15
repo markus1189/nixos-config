@@ -24,6 +24,7 @@
         openpyxl
         pandas
         pillow
+        playwright
         psutil
         pygments
         pytest

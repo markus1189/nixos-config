@@ -474,6 +474,17 @@
       # Headless Chrome still plays audio. An explicit `agent-browser --args`
       # replaces this, so it must repeat the flag.
       AGENT_BROWSER_ARGS = "--mute-audio";
+      # nixpkgs' Playwright for `require('playwright')` and Python's playwright:
+      # browsers from ~/.cache lack libgbm here. Chromium only: 962 MiB closure
+      # vs 2.2 GiB with Firefox + WebKit (measured 2026-12-15).
+      PLAYWRIGHT_BROWSERS_PATH = "${
+        pkgs.playwright-driver.browsers.override {
+          withFirefox = false;
+          withWebkit = false;
+        }
+      }";
+      PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+      NODE_PATH = "${pkgs.playwright-test}/lib/node_modules";
     };
 
     interactiveShellInit = ''
