@@ -13,7 +13,9 @@ Focus / slug hint (optional, never block on it):
 
 **Write to** `~/Stuff/Today/<slug>.md` (slug = short, lowercase,
 hyphenated, specific). First look for related notes: `fd -e md .
-~/Stuff/Today`, then `rg -l -i '<term>' ~/Stuff --glob '*.md'` for
+~/Stuff/Today`, then `rg -l -i '<term>' ~/Stuff --glob '*.md'
+--glob '!**/.kb/**' --glob '!**/.stversions/**'` (generated indexes and
+Syncthing's old versions repeat the notes) for
 2–3 distinctive key terms of the topic (KB-wide, not just today).
 Extend a related note instead of duplicating. If a new note supersedes or
 complements an existing one, cross-link both ways with relative
@@ -23,7 +25,8 @@ create dated dirs; don't edit `llms.txt`/`INDEX.md`.
 **House style:** `# Title` → _italic provenance line_ (date, harness +
 version, model, the word "session" followed by the full session id in
 backticks, host:cwd, source, method, caveats; the session id is the one
-that reopens this transcript: absent from context and env → omit, never
+that reopens this transcript, `$CLAUDE_CODE_SESSION_ID` (not
+`$CLAUDE_SESSION_ID`): absent from context and env → omit, never
 guess) → `## TL;DR` → dense body (`##`, bullets,
 language-tagged code, tables for anything comparative) →
 bottom-line/verdict → `---` footer (what was left behind). `✓` marks
