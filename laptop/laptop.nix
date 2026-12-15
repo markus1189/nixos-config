@@ -537,6 +537,10 @@
           --write-auto-subs                     # ASR captions; most videos have no manual subs at all
           --sub-langs en.*,de-orig              # plain "de" is a machine translation on any non-German video
           --convert-subs srt                    # normalize so embedding always succeeds
+          --ignore-errors                       # a 429 on subtitles otherwise aborts the whole download
+                                                #  (YoutubeDL._write_subtitles raises unless ignoreerrors is True;
+                                                #  5 agent frictions 20.11.–14.12.). Cost: a failed postprocessor
+                                                #  (embed, convert) is a warning and exit 0, not an error
 
           # ---- Robustness / speed ----
           --concurrent-fragments 8              # parallel DASH/HLS fragments = big real speedup
