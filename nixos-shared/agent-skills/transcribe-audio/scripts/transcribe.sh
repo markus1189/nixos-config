@@ -174,7 +174,7 @@ for b in "${BACKENDS[@]}"; do
   if k="$(pass "${KEY_PATH[$b]}" 2>"$WORK_DIR/pass.err")" && [[ -n "$k" ]]; then
     API_KEY[$b]="$k"
   else
-    echo "No key for $b (pass ${KEY_PATH[$b]}): $(cat "$WORK_DIR/pass.err")" >&2
+    echo "No key for $b (pass ${KEY_PATH[$b]}; gpg key locked? run \`pass ${KEY_PATH[$b]}\` once at the desktop, or /phone-tunnel when away): $(cat "$WORK_DIR/pass.err")" >&2
   fi
 done
 (( ${#API_KEY[@]} > 0 )) || error_exit "No API key available for: ${BACKENDS[*]}"
