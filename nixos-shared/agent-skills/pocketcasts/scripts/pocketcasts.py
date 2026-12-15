@@ -91,7 +91,7 @@ def pass_get(name):
     except subprocess.TimeoutExpired:
         die(f"pass {name} timed out after 30 s")
     if r.returncode != 0 or not r.stdout.strip():
-        die(f"pass {name} failed (gpg key locked? run `pass {name}` once at the desktop): "
+        die(f"pass {name} failed (gpg key locked? run `pass {name}` once at the desktop, or /phone-tunnel when away): "
             + r.stderr.strip())
     return r.stdout.splitlines()[0]
 
