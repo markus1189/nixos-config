@@ -201,8 +201,9 @@ let
 
         Per finding, one row:
         - done-check: did it happen already? Find the target the finding
-          names on this host, no fetch: git log since the digest date,
-          rg in the target, git status. Show the evidence (file:line, or
+          names on this host. Never run `git fetch`: git log since the
+          digest date, rg in the target, git status; the remote's state
+          comes from `gh api` only. Show the evidence (file:line, or
           command + output), and say how fresh the checkout you checked
           against is. Target not on this host: read its GitHub remote
           (`gh api repos/OWNER/REPO/contents/PATH`, commits), else
