@@ -65,7 +65,6 @@
         hocketSrc = inputs.hocket;
         mattpocockSkills = inputs.mattpocock-skills;
         astGrepSkills = inputs.ast-grep-skills;
-        janestreetSkills = inputs.janestreet-skills;
         agentBrowser = final.agent-browser;
       };
 
