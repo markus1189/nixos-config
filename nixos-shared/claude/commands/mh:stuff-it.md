@@ -24,15 +24,14 @@ create dated dirs; don't edit `llms.txt`/`INDEX.md`.
 
 **House style:** `# Title` → _italic provenance line_ (date, harness +
 version, model, the word "session" followed by the full session id in
-backticks, host:cwd, source, method, caveats; the session id is the one
-that reopens this transcript, `$CLAUDE_CODE_SESSION_ID` (not
-`$CLAUDE_SESSION_ID`): absent from context and env → omit, never
-guess) → `## TL;DR` → dense body (`##`, bullets,
-language-tagged code, tables for anything comparative) →
-bottom-line/verdict → `---` footer (what was left behind). `✓` marks
-re-verified claims; quotes keep original language. These are personal
-notes — em dashes and emoji markers are fine (de-AI rule is for
-outbound prose only).
+backticks, host:cwd, source, method, caveats; the session id is the
+one that reopens this transcript: `$CLAUDE_CODE_SESSION_ID` in Claude
+Code, `$PI_SESSION_ID` in pi; absent from context and env → omit,
+never guess) → `## TL;DR` → dense body (`##`, bullets, language-tagged
+code, tables for anything comparative) → bottom-line/verdict → `---`
+footer (what was left behind). `✓` marks re-verified claims; quotes
+keep original language. These are personal notes — em dashes and emoji
+markers are fine (de-AI rule is for outbound prose only).
 
 **Then** run `kb-index` and report the path + one-line
 title.
