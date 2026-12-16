@@ -23,6 +23,7 @@
   hocketSrc,
   mattpocockSkills,
   astGrepSkills,
+  janestreetSkills,
   agentBrowser ? null,
 }:
 
@@ -168,6 +169,14 @@ let
       name = "grilling";
       src = mattpocockSkills + "/skills/productivity/grilling";
       postPatch = "rm -r agents";
+    };
+
+    # Its "teach me / quiz me" triggers overlap anthropic-skills:learn, so it
+    # runs only when invoked by name.
+    socratic-tutor = mkAgentSkill {
+      name = "socratic-tutor";
+      src = janestreetSkills + "/socratic-tutor";
+      postPatch = "sed -i '1a disable-model-invocation: true' SKILL.md";
     };
   }
   // lib.optionalAttrs (agentBrowser != null) {

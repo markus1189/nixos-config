@@ -88,6 +88,12 @@
       flake = false;
     };
 
+    # Jane Street's agent skills. Only `socratic-tutor` is shipped.
+    janestreet-skills = {
+      url = "github:janestreet/agent_skills";
+      flake = false;
+    };
+
     # ast-grep's agent skills (ast-grep, outline); the plugin metadata is ignored.
     ast-grep-skills = {
       url = "github:ast-grep/agent-skill";
@@ -198,6 +204,7 @@
             hocketSrc = inputs.hocket;
             mattpocockSkills = inputs.mattpocock-skills;
             astGrepSkills = inputs.ast-grep-skills;
+            janestreetSkills = inputs.janestreet-skills;
             agentBrowser = inputs.llm-agents.packages.x86_64-linux.agent-browser;
           };
 
