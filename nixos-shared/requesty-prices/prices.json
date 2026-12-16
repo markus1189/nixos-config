@@ -29,6 +29,12 @@
     "cacheRead": 0.22,
     "cacheWrite": 5.5
   },
+  "melious/deepseek-v4.1-flash-1214": {
+    "input": 0.23,
+    "output": 1.14,
+    "cacheRead": 0.02,
+    "cacheWrite": 0
+  },
   "mistral/glm-5-4": {
     "input": 1.54,
     "output": 4.84,
@@ -39,12 +45,6 @@
     "input": 0.68,
     "output": 2.09,
     "cacheRead": 0.07,
-    "cacheWrite": 0
-  },
-  "sference/deepseek-v4.1-flash-1017": {
-    "input": 0.35,
-    "output": 1.32,
-    "cacheRead": 0.03,
     "cacheWrite": 0
   },
   "sference/glm-5.3": {

@@ -95,8 +95,8 @@
           ]
         },
         {
-          "id": "sference/deepseek-v4.1-flash-1017",
-          "name": "DeepSeek V4.1 Flash 1017 (Requesty/Sference EU)",
+          "id": "melious/deepseek-v4.1-flash-1214",
+          "name": "DeepSeek V4.1 Flash 1214 (Requesty/Melious EU)",
           "reasoning": true,
           "thinkingLevelMap": { "minimal": "low", "xhigh": "high" },
           "input": [

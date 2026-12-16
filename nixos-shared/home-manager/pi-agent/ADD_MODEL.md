@@ -194,6 +194,7 @@ word "CAKE":
 | `tensorx/qwen3.8-flash-next` | true | read "CAKE" — real vision (checked 2026-09) |
 | `sference/deepseek-v4.1-flash` | true | read "CAKE" — real vision (checked 2026-09) |
 | `mistral/glm-5-4` | true | read "CAKE" — real vision (checked 2026-12) |
+| `melious/deepseek-v4.1-flash-1214` | true | read "CAKE" — real vision (checked 2026-12) |
 | `tensorx/qwen4-35b-a3b` | true | read "CAKE" — real vision (checked 2026-12) |
 
 Only put `"image"` in `input` after a model has read known text out of a test image. Generate one

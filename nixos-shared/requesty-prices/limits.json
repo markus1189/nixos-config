@@ -19,6 +19,10 @@
     "context": 1000000,
     "output": 128000
   },
+  "melious/deepseek-v4.1-flash-1214": {
+    "context": 1000000,
+    "output": 384000
+  },
   "mistral/glm-5-4": {
     "context": 1000000,
     "output": 128000
@@ -26,10 +30,6 @@
   "mistral/mistral-large-4": {
     "context": 524288,
     "output": 0
-  },
-  "sference/deepseek-v4.1-flash-1017": {
-    "context": 1048576,
-    "output": 393216
   },
   "sference/glm-5.3": {
     "context": 1048576,

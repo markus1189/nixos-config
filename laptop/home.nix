@@ -240,8 +240,8 @@ in
                     };
                   };
 
-                  "sference/deepseek-v4.1-flash-1017" = {
-                    name = "DeepSeek V4.1 Flash 1017";
+                  "melious/deepseek-v4.1-flash-1214" = {
+                    name = "DeepSeek V4.1 Flash 1214";
                     capabilities = {
                       input = [
                         "text"

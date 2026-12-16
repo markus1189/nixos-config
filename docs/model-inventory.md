@@ -76,7 +76,7 @@ for image/transcribe/emacs. Model slugs appear in **multiple independent files**
 
 | Model | Consumers |
 |-------|-----------|
-| `sference/deepseek-v4.1-flash-1017` (vision) | `pi-agent/models.json` (requesty-completions), `laptop/home.nix` (opencode); F1 default in `model-shortcuts.ts` |
+| `melious/deepseek-v4.1-flash-1214` (vision) | `pi-agent/models.json` (requesty-completions), `laptop/home.nix` (opencode); F1 default in `model-shortcuts.ts` — replaced sference 1017 (no sference 1214 route); cheapest of melious/lyceum/tensorx, 384k output; CAKE, tools + replayed reasoning on all three, 8 concurrent calls without 429, verified 2026-12 |
 | `sference/glm-5.3` | `pi-agent/models.json`, `laptop/home.nix` (opencode, text-only); F4 primary |
 | `sference/glm-5.3-flash` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode); F4 cycle |
 | `tensorx/kimi-k3.1-pro` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode) — no sference route (checked 2026-11) |
@@ -135,7 +135,7 @@ Mistral wants reasoning replayed as a `ThinkChunk` in `content` ([docs](https://
 
 | Key | Requesty primary | OpenRouter fallback |
 |-----|------------------|---------------------|
-| F1 | `sference/deepseek-v4.1-flash-1017` | — |
+| F1 | `melious/deepseek-v4.1-flash-1214` | — |
 | F2 | `bedrock/claude-opus-5-5@eu-central-1` | `anthropic/claude-opus-5.5` |
 | F3 | `vertex/claude-sonnet-5-5@eu` | `anthropic/claude-sonnet-5.5` |
 | F4 | `sference/glm-5.3` → `sference/glm-5.3-flash` | — |
