@@ -26,8 +26,15 @@ if body.get_content_subtype() == "html":
 lines = [line.strip() for line in text.splitlines() if line.strip()]
 print("\n".join(lines))
 
-attachments = [
-    p.get_filename() for p in msg.iter_attachments() if p.get_filename()
-]
+# The id is the part's 1-based position in walk() order, which is what
+# `himalaya attachment download` takes.
+attachment_ids = {id(p): n for n, p in enumerate(msg.walk(), 1)}
+attachments = [p for p in msg.iter_attachments() if p.get_filename()]
 if attachments:
-    print("\nAttachments: " + ", ".join(attachments))
+    print("\nAttachments (id name type size):")
+    for p in attachments:
+        size = len(p.get_payload(decode=True) or b"")
+        print(
+            f"  {attachment_ids[id(p)]} {p.get_filename()}"
+            f" {p.get_content_type()} {size / 1024:.0f} KiB"
+        )

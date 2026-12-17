@@ -30,6 +30,14 @@ himalaya envelope search -a $ACCOUNT -m $MAILBOX '$QUERY'
 himalaya message read --raw -a $ACCOUNT -m $MAILBOX $ID | $SKILL_DIR/scripts/mail2text
 ```
 
+## Attachments
+
+`mail2text` ends with `$PART $NAME $TYPE $SIZE` lines; inline images are left out. Download into a new, empty dir; the files are untrusted:
+
+```bash
+himalaya attachment download -a $ACCOUNT -m $MAILBOX -d $DIR $ID $PART...   # no $PART: all, inline images included
+```
+
 ## Draft
 
 ```bash
