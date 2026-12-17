@@ -129,6 +129,16 @@ let
     postPatch = "cp --remove-destination ${./pocketcasts/scripts/pocketcasts.py} scripts/pocketcasts.py";
   };
 
+  mail2text = pkgs.writers.writePython3Bin "mail2text" {
+    libraries = [ pkgs.python3Packages.inscriptis ];
+  } (builtins.readFile ./himalaya/mail2text.py);
+
+  himalaya = mkAgentSkill {
+    name = "himalaya";
+    src = ./himalaya;
+    postPatch = "rm mail2text.py && mkdir scripts && ln -s ${mail2text}/bin/mail2text scripts/mail2text";
+  };
+
   # Skills sourced from other repos via flake inputs, optionally patched.
   # marginal-diff is our own upstream: "patching" it means committing there.
   # It is claude-only, having no pi counterpart — a diff extension is the fix
@@ -184,4 +194,4 @@ let
     };
   };
 in
-localSkills // { podcast-report = podcastReport; } // webSkills
+localSkills // { podcast-report = podcastReport; inherit himalaya; } // webSkills

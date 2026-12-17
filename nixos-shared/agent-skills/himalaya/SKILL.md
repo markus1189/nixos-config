@@ -26,13 +26,9 @@ himalaya envelope search -a $ACCOUNT -m $MAILBOX '$QUERY'
 ## Read
 
 ```bash
-# does not mark it read
-himalaya message read -a $ACCOUNT -m $MAILBOX $ID
+# does not mark it read; $SKILL_DIR = this SKILL.md's directory
+himalaya message read --raw -a $ACCOUNT -m $MAILBOX $ID | $SKILL_DIR/scripts/mail2text
 ```
-
-Prints the text/plain part when the mail has one; HTML parts are only listed.
-
-If the mail is HTML-only, or its text part is useless, use Python's `email` module and render with `w3m`.
 
 ## Draft
 
