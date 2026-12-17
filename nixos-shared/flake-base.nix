@@ -51,7 +51,8 @@
       # our nixpkgs (see the input's `follows`), so it shares one chromium.
       agent-browser = inputs.llm-agents.packages.${final.stdenv.hostPlatform.system}.agent-browser;
 
-      # OpenCode 2 (binary `opencode2`); nixpkgs only packages the 1.x line.
+      # OpenCode 2 as binary `opencode2`, from llm-agents' daily-bumped build.
+      # nixpkgs packages the 2.x line too by now (2.4.1 vs 2.4.4 on 2026-12-17).
       opencode2 = inputs.llm-agents.packages.${final.stdenv.hostPlatform.system}.opencode2;
 
       # Harness-neutral agent skills as validated per-skill derivations,
