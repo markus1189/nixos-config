@@ -11,7 +11,8 @@ Top stories, search over stories and comments, and full comment threads, through
 ## Commands
 
 ```bash
-./scripts/hn-cli.sh 50                       # top 50 stories (default 20); --hot: 🔥 score ≥300 or comments ≥100
+./scripts/hn-cli.sh 50                       # top 50 stories (default 20)
+./scripts/hn-cli.sh --hot 50                 # the first 50 🔥 stories (score ≥300 or comments ≥100), scanning down to rank 500: not a filter on the top 50
 ./scripts/hn-cli.sh -s "nix flakes"          # stories, newest first; --sort popular for relevance; COUNT up to 100
 ./scripts/hn-cli.sh -s arc42 --in comments   # comments: each hit with its story [id] and a link
 ./scripts/hn-cli.sh -s arc42 --in comments --compact  # one line per hit, for wide scans
