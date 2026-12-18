@@ -19,6 +19,10 @@ let
     smtp = lib.mkForce null;
     himalaya = {
       enable = true;
+      # Without them the generated config has no account address, and composed
+      # mail and saved drafts carry no From: header.
+      settings.email = address;
+      settings.display-name = "Markus Hauck";
       settings.mailbox.alias = {
         sent = "${prefix}/Sent Mail";
         drafts = "${prefix}/Drafts";

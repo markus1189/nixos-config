@@ -37,8 +37,6 @@ himalaya message compose -a $ACCOUNT -t $ADDR -s '$SUBJECT' --body-file $FILE --
 himalaya message reply -a $ACCOUNT -m $MAILBOX $ID --body-file $FILE --save drafts
 ```
 
-Saved drafts have no `From:`; Gmail fills it in on send.
-
 ## Archive
 
 ```bash
