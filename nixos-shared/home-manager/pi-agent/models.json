@@ -85,8 +85,8 @@
           ]
         },
         {
-          "id": "tensorx/kimi-k3.1-pro",
-          "name": "Kimi K3.1 Pro (Requesty/Tensorx EU, vision)",
+          "id": "melious/kimi-k3.1-pro",
+          "name": "Kimi K3.1 Pro (Requesty/Melious EU, vision)",
           "reasoning": true,
           "thinkingLevelMap": { "minimal": "low", "xhigh": "high" },
           "input": [
@@ -164,6 +164,26 @@
           ]
         },
         {
+          "id": "mistral/mistral-5-flash",
+          "name": "Mistral 5 Flash (Requesty/Mistral EU, vision)",
+          "reasoning": true,
+          "thinkingLevelMap": { "minimal": "low", "xhigh": "high" },
+          "input": [
+            "text",
+            "image"
+          ]
+        },
+        {
+          "id": "mistral/mistral-5-nano",
+          "name": "Mistral 5 Nano (Requesty/Mistral EU, vision)",
+          "reasoning": true,
+          "thinkingLevelMap": { "minimal": "low", "xhigh": "high" },
+          "input": [
+            "text",
+            "image"
+          ]
+        },
+        {
           "id": "mistral/mistral-large-4",
           "name": "Mistral Large 4 (Requesty/Mistral EU, vision, thinking replayed as text)",
           "reasoning": true,
@@ -183,8 +203,8 @@
       "authHeader": true,
       "models": [
         {
-          "id": "azure/gpt-6.2-astra@swedencentral",
-          "name": "GPT-6.2 Astra (Requesty/Azure EU)",
+          "id": "azure/gpt-6.3-astra@swedencentral",
+          "name": "GPT-6.3 Astra (Requesty/Azure EU)",
           "reasoning": true,
           "thinkingLevelMap": { "minimal": "low", "xhigh": "high" },
           "input": [

@@ -196,6 +196,10 @@ word "CAKE":
 | `mistral/glm-5-4` | true | read "CAKE" — real vision (checked 2026-12) |
 | `melious/deepseek-v4.1-flash-1214` | true | read "CAKE" — real vision (checked 2026-12) |
 | `tensorx/qwen4-35b-a3b` | true | read "CAKE" — real vision (checked 2026-12) |
+| `azure/gpt-6.3-astra@swedencentral` | true | read "CAKE" — real vision (checked 2026-12) |
+| `melious/kimi-k3.1-pro` | true | read "CAKE" — real vision (checked 2026-12) |
+| `mistral/mistral-5-flash` | true | read "CAKE" — real vision (checked 2026-12) |
+| `mistral/mistral-5-nano` | true | read "CAKE" — real vision (checked 2026-12) |
 
 Only put `"image"` in `input` after a model has read known text out of a test image. Generate one
 with `magick -size 200x100 xc:white -pointsize 48 -fill black -annotate +20+65 "CAKE" test.png` and

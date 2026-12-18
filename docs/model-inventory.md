@@ -65,7 +65,7 @@ for image/transcribe/emacs. Model slugs appear in **multiple independent files**
 
 | Model | Consumers |
 |-------|-----------|
-| `azure/gpt-6.2-astra@swedencentral` | `pi-agent/models.json` (requesty-openai), `laptop/home.nix` (opencode) — new tier above Sol ($9.6/$48); CAKE, streaming tools + `reasoning_effort`, pi and opencode two-tool runs verified 2026-11 |
+| `azure/gpt-6.3-astra@swedencentral` | `pi-agent/models.json` (requesty-openai), `laptop/home.nix` (opencode) — replaced 6.2 Astra ($8.8/$44, cheaper); CAKE, streaming tools + `reasoning_effort` low–max, pi and opencode two-tool runs verified 2026-12 |
 | `azure/gpt-6.2-sol@swedencentral` | `pi-agent/models.json`, `laptop/home.nix` (opencode) — replaced 6.1 Sol; CAKE, streaming tools + `reasoning_effort`, pi and opencode two-tool runs verified 2026-11 |
 | `azure/gpt-6.1-terra@swedencentral` | `pi-agent/models.json`, `laptop/home.nix` (opencode) — vision, streaming tools + `reasoning_effort` verified 2026-11 |
 | `azure/gpt-6-luna@swedencentral` | `pi-agent/models.json`, `laptop/home.nix` (opencode) — no GPT-6.1/6.2 Luna on Requesty yet (checked 2026-11-18) |
@@ -79,7 +79,7 @@ for image/transcribe/emacs. Model slugs appear in **multiple independent files**
 | `melious/deepseek-v4.1-flash-1214` (vision) | `pi-agent/models.json` (requesty-completions), `laptop/home.nix` (opencode); F1 default in `model-shortcuts.ts` — replaced sference 1017 (no sference 1214 route); cheapest of melious/lyceum/tensorx, 384k output; CAKE, tools + replayed reasoning on all three, 8 concurrent calls without 429, verified 2026-12 |
 | `sference/glm-5.3` | `pi-agent/models.json`, `laptop/home.nix` (opencode, text-only); F4 primary |
 | `sference/glm-5.3-flash` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode); F4 cycle |
-| `tensorx/kimi-k3.1-pro` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode) — no sference route (checked 2026-11) |
+| `melious/kimi-k3.1-pro` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode) — replaced the tensorx route ($1.95/$9.9 vs $3/$15; no sference route); CAKE, streaming tools + replayed reasoning, 8 concurrent calls without 429, pi and opencode two-tool runs verified 2026-12 |
 | `tensorx/minimax-m3` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode) |
 | `tensorx/minimax-m3.1-flash` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode) — a cheaper M3-family sibling, not M3's successor; `reasoning_effort` accepted but barely moves reasoning tokens (2026-11) |
 | `tensorx/qwen3.8` (text-only), `tensorx/qwen3.8-flash-next` (vision) | `pi-agent/models.json`, `laptop/home.nix` (opencode) |
@@ -97,8 +97,9 @@ Every opencode entry above passed a two-tool-call `opencode2 run` (read + shell,
 | Model | Consumers |
 |-------|-----------|
 | `mistral/mistral-large-4` | `pi-agent/models.json` (requesty-completions, vision) — vision, tools, streaming tool calls + `reasoning_effort` verified 2026-10; router reports `max_output_tokens: 0`, capped at 128000 |
+| `mistral/mistral-5-flash`, `mistral/mistral-5-nano` (vision) | `pi-agent/models.json` (requesty-completions), `laptop/home.nix` (opencode) — unlike Large 4 these routes accept a replayed `reasoning_content`, so no `requiresThinkingAsText`; CAKE, streaming tools, `reasoning_effort` low–max, pi and opencode two-tool runs verified 2026-12. No Mistral 5 Large yet, so Large 4 stays |
 
-Mistral wants reasoning replayed as a `ThinkChunk` in `content` ([docs](https://docs.mistral.ai/studio/conversations/reasoning.md), "Multi-turn"), but Requesty rejects that (400 `unknown unmarshal error`) and passes its own `reasoning_content` through untranslated (422 `extra_forbidden`). Route-wide: `mistral/mistral-medium-3-5` and `mistral/glm-5-2` 422 too, while azure, vertex and sference accept a replayed `reasoning_content` (checked 2026-10). Requesty documents neither field ([schema](https://docs.requesty.ai/api-reference/endpoint/chat-completions-create.md): `content` is a string), so this is a gap, not a broken contract. pi therefore replays thinking as plain text (`compat.requiresThinkingAsText`), which keeps the trace but is off-spec. opencode has no such switch and 422s after the first tool call, so the model is not in its provider block. pi's native `mistral-conversations` API is no way out: it ignores Requesty's `reasoning_content` and would silently drop all reasoning.
+Mistral wants reasoning replayed as a `ThinkChunk` in `content` ([docs](https://docs.mistral.ai/studio/conversations/reasoning.md), "Multi-turn"), but Requesty rejects that (400 `unknown unmarshal error`) and passes its own `reasoning_content` through untranslated (422 `extra_forbidden`). Applies to Large 4 only; the Mistral 5 routes accept it (2026-12). Back then: `mistral/mistral-medium-3-5` and `mistral/glm-5-2` 422 too, while azure, vertex and sference accept a replayed `reasoning_content` (checked 2026-10). Requesty documents neither field ([schema](https://docs.requesty.ai/api-reference/endpoint/chat-completions-create.md): `content` is a string), so this is a gap, not a broken contract. pi therefore replays thinking as plain text (`compat.requiresThinkingAsText`), which keeps the trace but is off-spec. opencode has no such switch and 422s after the first tool call, so the model is not in its provider block. pi's native `mistral-conversations` API is no way out: it ignores Requesty's `reasoning_content` and would silently drop all reasoning.
 
 ---
 

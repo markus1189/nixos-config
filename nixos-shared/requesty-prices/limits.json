@@ -7,11 +7,11 @@
     "context": 1050000,
     "output": 128000
   },
-  "azure/gpt-6.2-astra@swedencentral": {
+  "azure/gpt-6.2-sol@swedencentral": {
     "context": 1050000,
     "output": 128000
   },
-  "azure/gpt-6.2-sol@swedencentral": {
+  "azure/gpt-6.3-astra@swedencentral": {
     "context": 1050000,
     "output": 128000
   },
@@ -23,9 +23,21 @@
     "context": 1000000,
     "output": 384000
   },
+  "melious/kimi-k3.1-pro": {
+    "context": 1048576,
+    "output": 0
+  },
   "mistral/glm-5-4": {
     "context": 1000000,
     "output": 128000
+  },
+  "mistral/mistral-5-flash": {
+    "context": 1048576,
+    "output": 0
+  },
+  "mistral/mistral-5-nano": {
+    "context": 1048576,
+    "output": 0
   },
   "mistral/mistral-large-4": {
     "context": 524288,
@@ -46,10 +58,6 @@
   "tensorx/glm-5.3-flash": {
     "context": 1048576,
     "output": 1048576
-  },
-  "tensorx/kimi-k3.1-pro": {
-    "context": 1048576,
-    "output": 262144
   },
   "tensorx/minimax-m3": {
     "context": 1048576,

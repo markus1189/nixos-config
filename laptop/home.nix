@@ -125,8 +125,8 @@ in
                     };
                   };
 
-                  "azure/gpt-6.2-astra@swedencentral" = {
-                    name = "GPT 6.2 Astra";
+                  "azure/gpt-6.3-astra@swedencentral" = {
+                    name = "GPT 6.3 Astra";
                     capabilities = {
                       input = [
                         "text"
@@ -251,7 +251,7 @@ in
                     };
                   };
 
-                  "tensorx/kimi-k3.1-pro" = {
+                  "melious/kimi-k3.1-pro" = {
                     name = "Kimi K3.1 Pro";
                     capabilities = {
                       input = [
@@ -301,6 +301,28 @@ in
 
                   "tensorx/qwen4-35b-a3b" = {
                     name = "Qwen 4 35B-A3B";
+                    capabilities = {
+                      input = [
+                        "text"
+                        "image"
+                      ];
+                      output = [ "text" ];
+                    };
+                  };
+
+                  "mistral/mistral-5-flash" = {
+                    name = "Mistral 5 Flash";
+                    capabilities = {
+                      input = [
+                        "text"
+                        "image"
+                      ];
+                      output = [ "text" ];
+                    };
+                  };
+
+                  "mistral/mistral-5-nano" = {
+                    name = "Mistral 5 Nano";
                     capabilities = {
                       input = [
                         "text"
