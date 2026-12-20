@@ -62,6 +62,10 @@ let
 
         Also write your final answer to
         $(stuff-today --default)/scheduled/${prefix}${name}-report.md.
+        If it has items for me to decide, end it with: "Reply `step` to
+        go through the N open items one by one." On `step`: one item per
+        message (the diff or draft itself, why it was raised, your take),
+        wait for my answer, log it in today's report-resolutions.md.
       '';
     in
     {
