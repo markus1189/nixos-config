@@ -129,7 +129,8 @@ them are not.
    PR. `NUM` is the trailing element of `$PR_URL`. If `$DISPLAY` is
    set: `nohup bash -c "DISPLAY=:0 xdg-open '$PR_URL'" >/dev/null 2>&1
    &`.  If the PR is ever going ready *without* a green all-arch
-   review, untick the platform boxes and `Ran nixpkgs-review` first.
+   review, first untick the box of each platform the review did not
+   build (all three and `Ran nixpkgs-review` if none ran).
 7. Re-run the step-0 `gh pr list` (things move during the build; search lags, so your own new PR may be missing). Others': report only. Your own superseded one: close
    only with user approval *and* a green review here. A competing PR
    can restructure the packaging and not just the version, so check

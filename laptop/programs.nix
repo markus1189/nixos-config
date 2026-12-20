@@ -18,6 +18,7 @@
         alsa-oss
         alsa-utils
         ammonite
+        android-tools
         arandr
         aspell
         aspellDicts.de

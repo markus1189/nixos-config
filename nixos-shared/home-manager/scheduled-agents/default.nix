@@ -157,6 +157,9 @@ let
           (state, dates, next step) and log the look.
         - Do the things that move things the most, and finish
           them: drafts ready to send, diffs ready to apply, tools tested.
+          A paste for someone else (chat or mail text for a colleague)
+          only when a file shows I owe that message; otherwise state the
+          fact in one line with its source.
         - One opinion: something I'm likely getting wrong in the work
           itself (a decision, a number, a design), with evidence. Not
           how I plan, schedule or track my own work.
@@ -168,7 +171,8 @@ let
         - report-resolutions.md files since your last report hold my
           answers. Do what each says for its item: applied or killed →
           don't raise it again, snoozed until a date or event → not
-          before then, ignored once → this run only; any other verb,
+          before then, ignored once → skip it in the first run after
+          the resolution, raise it again after that; any other verb,
           read literally. A snooze can predate your window: `rg` an
           item in all report-resolutions.md before raising it.
         - Every item ends in a file plus the command to use it, or
@@ -229,8 +233,9 @@ let
         report-resolutions.md files since your previous report hold my
         answers. Do what each says for its item: applied → closed,
         killed → never again, snoozed until a date or event → skip it
-        until then, ignored once → skip it this run only; any other
-        verb, read literally. A snooze can predate your window: `rg` an
+        until then, ignored once → skip it in the first run after the
+        resolution, carry it again after that; any other verb, read
+        literally. A snooze can predate your window: `rg` an
         item in all report-resolutions.md before carrying it.
 
         Report, first line exactly "OPEN: <number of open 🟢>", then:
@@ -261,7 +266,8 @@ let
         report-resolutions.md files since your last report hold my
         answers; count them in Follow-through. Do what each says for its
         item: applied or killed → don't raise it again, snoozed until a
-        date or event → not before then, ignored once → this run only;
+        date or event → not before then, ignored once → skip it in
+        the first run after the resolution, raise it again after that;
         any other verb, read literally. A snooze can predate your
         window: `rg` an item in all report-resolutions.md before
         raising it.
