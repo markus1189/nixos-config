@@ -1379,7 +1379,11 @@ string). It returns t if a new completion is found, nil otherwise."
   ;; Both must be set *before* lsp-mode loads: lsp-completion sets up its
   ;; frontend at load time, and :none is what keeps it off company.
   (setq lsp-diagnostics-provider :flymake)
-  (setq lsp-completion-provider :none))
+  (setq lsp-completion-provider :none)
+  :config
+  ;; Flymake >= 1.4 skips backends in buffers failing `trusted-content-p'.
+  ;; This one only relays diagnostics from the already running server.
+  (put 'lsp-diagnostics--flymake-backend 'flymake-always-safe t))
 
 (use-package lsp-haskell
   :ensure t
