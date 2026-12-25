@@ -1398,7 +1398,6 @@ Point stays on the same-named entry if the target has one."
          ;; lsp-deferred, not lsp: envrc needs the buffer's environment in
          ;; place before the server subprocess is launched.
          (scala-mode . lsp-deferred)
-         (python-mode . lsp-deferred)
          (lsp-mode . lsp-enable-which-key-integration)
          (lsp-mode . lsp-lens-mode))
   :commands (lsp lsp-deferred)
