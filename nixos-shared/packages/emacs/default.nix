@@ -114,6 +114,7 @@ emacs.pkgs.withPackages (
       lsp-mode
       lsp-haskell
       lsp-metals
+      lsp-pyright
       lsp-treemacs
       lsp-ui
       dap-mode
