@@ -1222,8 +1222,34 @@ string). It returns t if a new completion is found, nil otherwise."
    ("M-t" . dirvish-layout-toggle)
    ("M-e" . dirvish-emerge-menu)     ; replaces dired-filter's filter stacks
    ("M-s" . dirvish-setup-menu)
-   ("M-j" . dirvish-fd-switches-menu))
+   ("M-j" . dirvish-fd-switches-menu)
+   ("{"   . mh/stuff-prev-dir)       ; cdp/cdn in the shell
+   ("}"   . mh/stuff-next-dir))
   :config
+  (defun mh/stuff--step (flag n)
+    "Visit the ~/Stuff day dir N steps in direction FLAG.
+Point stays on the same-named entry if the target has one."
+    (let* ((file (dired-get-filename nil t))
+           (dir (with-temp-buffer
+                  (let ((status (call-process "@stuffToday@/bin/stuff-today" nil t nil
+                                              flag (number-to-string n)))
+                        (out (string-trim (buffer-string))))
+                    (if (eq status 0) out (user-error "%s" out)))))
+           (same (and file (expand-file-name (file-name-nondirectory file) dir))))
+      (dired (file-name-as-directory dir))
+      (when (and same (file-exists-p same))
+        (dired-goto-file same))))
+
+  (defun mh/stuff-prev-dir (n)
+    "Visit the Nth previous ~/Stuff day dir."
+    (interactive "p")
+    (mh/stuff--step "--prev" n))
+
+  (defun mh/stuff-next-dir (n)
+    "Visit the Nth next ~/Stuff day dir."
+    (interactive "p")
+    (mh/stuff--step "--next" n))
+
   ;; dirvish caches preview text by filename for the whole session without an
   ;; mtime check, and `g' does not clear it (dirvish-clean-cache is image-only),
   ;; so a rewritten file kept previewing its first-seen content.
