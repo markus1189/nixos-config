@@ -154,7 +154,7 @@ let
 
     ast-grep-outline = mkAgentSkill {
       name = "ast-grep-outline";
-      src = astGrepSkills + "/ast-grep/skills/outline";
+      src = astGrepSkills + "/ast-grep/skills/ast-grep-outline";
     };
 
     marginal-diff = mkAgentSkill {

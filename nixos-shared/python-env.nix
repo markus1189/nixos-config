@@ -10,31 +10,41 @@
 # Keep the copy of this list in claude/global-agent-instructions.md in sync.
 { pkgs, ... }:
 
+let
+  env = pkgs.python3.withPackages (
+    ps: with ps; [
+      beautifulsoup4
+      defusedxml
+      httpx
+      lxml
+      lz4
+      matplotlib
+      numpy
+      openpyxl
+      pandas
+      pillow
+      playwright
+      psutil
+      pygments
+      pytest
+      python-dateutil
+      pyyaml
+      requests
+      rich
+      scipy
+      tiktoken
+    ]
+  );
+in
 {
   environment.systemPackages = [
-    (pkgs.python3.withPackages (
-      ps: with ps; [
-        beautifulsoup4
-        defusedxml
-        httpx
-        lxml
-        lz4
-        matplotlib
-        numpy
-        openpyxl
-        pandas
-        pillow
-        playwright
-        psutil
-        pygments
-        pytest
-        python-dateutil
-        pyyaml
-        requests
-        rich
-        scipy
-        tiktoken
-      ]
-    ))
+    # documentation.dev installs `doc`, which fails to build without this link.
+    # Drop once nixpkgs has 12ac6567 (https://github.com/NixOS/nixpkgs/issues/607229).
+    (
+      env
+      // {
+        doc = env.doc.overrideAttrs { preBuildSphinx = "ln -s Doc/tools tools"; };
+      }
+    )
   ];
 }

@@ -1,9 +1,9 @@
 --- a/SKILL.md
 +++ b/SKILL.md
-@@ -283,7 +283,9 @@
- `run --pattern` matches complete AST nodes, not text substrings, so zero matches can mean "code absent" or "pattern has the wrong node shape":
- 
- - Qualified paths are whole nodes: `env::var($ENV)` does NOT match `std::env::var("X")`. Try both bare and fully-qualified forms, or use `$$$` to absorb extra intermediate nodes.
+@@ -342,7 +342,9 @@
+ - TypeScript function patterns without a body become `function_signature` (overload signature) and match nothing: `function $F($$$)` / `async function $F($$$)` miss real `function_declaration`s. Add the body (`async function $F($$$) { $$$ }`) or use `kind: function_declaration` with `has`.
+ - Kind names are language-specific: a kind/ESQuery copied from one language often fails in another. E.g. Kotlin uses `simple_identifier` / `navigation_expression`, not `identifier` / `member_expression`, so `call_expression > identifier` matches nothing in Kotlin (use `call_expression > simple_identifier`). Confirm node kinds with `--debug-query=sexp` for the target language before writing kind-based rules.
+ - `--debug-query` may show `(ERROR (UNEXPECTED '$'))` where metavariables sit; that is normal and does not mean the pattern is broken. Verify real behavior by running the pattern against a known snippet.
 -- To tell them apart: test the pattern on a snippet known to contain the code, and inspect how ast-grep parsed it with `--debug-query=pattern` (works for `run`, not just `scan`/rules). For zero matches from rules instead, follow the Step 4 debugging checklist.
 +- Omitted children are not wildcards. A Java declaration pattern without modifiers matches only declarations without any, at every `--strictness`. Keywords are loose under the default `smart` (`private` matches `private final`; `strictness: cst` inside the pattern object makes them exact; at a rule file's top level, like any unknown key there, it is silently ignored), annotations are not: `public $T $M($$$) { $$$ }` misses `@Override public ...`. Kotlin's `fun $M($$$): $T { $$$ }` likewise misses `override fun`. Match declarations by `kind` plus `has: {field: name, regex: ^foo$}`, or by type with `has: {field: type, regex: ^Foo$, stopBy: end}`, which also reaches `Optional<Foo>` and qualified names. `--debug-query=ast` labels a grammar's fields (Kotlin has none: use `has: {kind: simple_identifier, regex: ^foo$}`).
 +- Snippets parse as top-level code: the Java field `private final Foo $N;` becomes a `local_variable_declaration` and a C# method a `local_function_statement`, so neither matches a class member. Wrap it: `pattern: {context: 'class A { private Foo $N; }', selector: field_declaration}`; the modifier rules above still apply.
