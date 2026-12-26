@@ -43,10 +43,29 @@ let
       dontCheckPythonMetadata = true;
     });
   };
+
+  # pypass passes the whole .gpg-id as one recipient and ignores gpg's exit
+  # status, so with two ids pass-secret-service silently drops every new secret.
+  pypassOverlay = _: super: {
+    pythonPackagesExtensions = super.pythonPackagesExtensions ++ [
+      (_: pySuper: {
+        pypass = pySuper.pypass.overridePythonAttrs (old: {
+          postPatch = (old.postPatch or "") + ''
+            substituteInPlace pypass/passwordstore.py \
+              --replace-fail "'-r', self.gpg_id," \
+                "*[a for i in self.gpg_id.splitlines() for a in ('-r', i)]," \
+              --replace-fail $'gpg.stdin.close()\n        gpg.wait()' \
+                $'gpg.stdin.close()\n        if gpg.wait() != 0:\n            raise RuntimeError("gpg failed to encrypt " + passfile_path)'
+          '';
+        });
+      })
+    ];
+  };
 in
 [
   wallpapersOverlay
   visidataOverlay
   xclipOverlay
   bukuOverlay
+  pypassOverlay
 ]
