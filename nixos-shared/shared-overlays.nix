@@ -36,15 +36,11 @@ let
     });
   };
 
-  # nixpkgs' new pythonMetadataCheckPhase fails on both.
-  pythonMetadataOverlay = _: super: {
-    # The 5.1.1 release still declares version 5.1.
+  bukuOverlay = _: super: {
+    # The 5.1.1 release still declares version 5.1, which fails nixpkgs'
+    # pythonMetadataCheckPhase.
     buku = super.buku.overridePythonAttrs (_: {
       dontCheckPythonMetadata = true;
-    });
-    # Drop once https://github.com/NixOS/nixpkgs/pull/607276 is in our nixpkgs.
-    deluge = super.deluge.overridePythonAttrs (_: {
-      pname = "deluge";
     });
   };
 in
@@ -52,5 +48,5 @@ in
   wallpapersOverlay
   visidataOverlay
   xclipOverlay
-  pythonMetadataOverlay
+  bukuOverlay
 ]

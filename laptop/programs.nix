@@ -37,7 +37,6 @@
         discord
         dmenu
         ddgr
-        deluge
         dragon-drop
         dool
         emacs
