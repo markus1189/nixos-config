@@ -21,7 +21,7 @@ himalaya envelope search -a $ACCOUNT -m $MAILBOX '$QUERY'
 - `from|to|subject|body $TEXT`: substrings, case-insensitive. A `$TEXT` with spaces needs double quotes
 - `date $DATE`, `after $DATE` (`YYYY-MM-DD`, excludes `$DATE`: today's mail needs `date $DATE or after $DATE`); there is no `before` (use `not after $DATE`)
 - `not flag seen` = unread (`*` in FLAGS)
-- Combine with `and`/`or`/`not`/`( )`; `-p $N` for the next page
+- Combine with `and`/`or`/`not`/`( )`; `-p $N` for the next page, before the query
 
 ## Read
 

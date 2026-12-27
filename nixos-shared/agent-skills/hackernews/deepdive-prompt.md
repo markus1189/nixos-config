@@ -43,6 +43,7 @@ Weight themes, quotes and links toward these interests:
    Other dives run in parallel; a shared dir or a bare filename like `art.md` gets overwritten under you.
    Shell state doesn't persist between calls, so reuse the absolute path it printed.
 1. Fetch the article: `curl -sL '{{ARTICLE_URL}}' | pandoc -f html -t gfm-raw_html > $W/article.md`
+   PDF: `curl -sL '{{ARTICLE_URL}}' -o $W/article.pdf && pdftotext -layout $W/article.pdf $W/article.md`
    If it fails or returns garbage, note that and move on.
 2. Fetch the full thread (one request, whole tree) **into a file**: `{{HN_CLI}} --thread {{STORY_ID}} > $W/thread.txt`
    Big threads overflow inline output, and `cat` on the overflow file overflows again. Read `$W/thread.txt`

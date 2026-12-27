@@ -101,7 +101,8 @@ them are not.
    → `NIXPKGS_ALLOW_UNFREE=1 nix-build -A claude-code` (its
    `versionCheckHook` proves the binary reports NEW) and
    `NIXPKGS_ALLOW_UNFREE=1 nix-build -A
-   vscode-extensions.anthropic.claude-code` (the prefix is needed on
+   vscode-extensions.anthropic.claude-code -A
+   vscode-extensions.anthropic.claude-code.tests.bundled-claude-runs` (the prefix is needed on
    both; env does not survive between calls). Local builds cover only
    the host arch: count the hash lines `default.nix` has — derive it,
    never hardcode, the arch list has changed before — and confirm via

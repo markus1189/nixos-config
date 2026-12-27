@@ -228,7 +228,8 @@ let
           A new line in global-agent-instructions.md is the dearest fix
           (every session loads it): prefer a script, a skill, or
           editing an existing line. No target named: 🟡 "no target".
-        - 🟢 not done: a ready diff in scheduled/, path in the row.
+        - 🟢 not done: a ready diff in scheduled/, path in the row, on top
+          of any open diff to the same file.
           Unchecked 🟢: own list, not in OPEN, no diff.
 
         Carry every open 🟢 of the previous report as "open since

@@ -30,7 +30,7 @@ the single comment when given a comment permalink.
 
 All but `whoami` take `--limit N`, `--json` (raw API) and `--jsonl` (one flat
 record per post/comment: permalink, ISO date, depth, parent, full body; ~5x
-smaller than `--json`). Only `--json`/`--jsonl` may precede the subcommand;
+smaller than `--json`; `type: "more"` rows have no author, body or id). Only `--json`/`--jsonl` may precede the subcommand;
 every other flag goes after it. Prefer `--jsonl` for anything you will parse
 or quote. `--body-chars 0` prints full bodies in text mode (`url`,
 `comments`, `user`, `search-comments`). `frontpage`, `subs` and `history`
