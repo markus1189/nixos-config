@@ -268,6 +268,15 @@ results() {
       | if $sort == "grabs" then sort_by(-(.grabs // -1))
         elif $sort == "size" then sort_by(-(.size_gb // 0))
         else . end' <<< "$input")
+    # A cut-off list looks complete, and a season then seems to lack episodes.
+    # search_all drops the indexers' totals, hence the page size (100) as well.
+    jq -r '(.channel.response?."@attributes".total? // 0 | tonumber) as $total
+      | [.channel.item] | flatten | map(select(. != null))
+      | if $total > length
+        then "note: only \(length) of \($total) results; what is missing here may still exist, narrow the search"
+        else group_by(.indexer)[] | select(length >= 100)
+          | "note: \(.[0].indexer) sent \(length) results, its maximum; there may be more, narrow the search" end' \
+        <<< "$input" >&2
     if [[ -z "$table" ]]; then
         echo "$records"
         return 0
