@@ -18,7 +18,7 @@ the single comment when given a comment permalink.
 ./scripts/reddit.py url URL
 ./scripts/reddit.py search QUERY [--sub S] [--sort relevance|hot|top|new|comments] [--time all|year|month|week|day]
 ./scripts/reddit.py search-comments QUERY [--sub S] [--threads N]     # read the caveat
-./scripts/reddit.py comments POST [--sort top] [--depth 4]            # id, t3_id, or thread URL
+./scripts/reddit.py comments POST... [--sort top] [--depth 4]         # ids, t3_ids or thread URLs; several: one call
 ./scripts/reddit.py sub SUB [--sort hot|new|top|rising] [--time T]
 ./scripts/reddit.py user NAME [overview|submitted|comments]
 

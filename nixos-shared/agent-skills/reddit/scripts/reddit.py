@@ -18,6 +18,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 # Reddit rejects generic user agents; the platform:app:version (by /u/x) form
 # is the one they document and rate-limit against.
@@ -34,6 +35,8 @@ RATELIMIT_FLOOR = 5
 # Exponential backoff (1s, 2s, 4s); 429s here are window exhaustion, which
 # clears within the minute.
 MAX_RETRIES = 4
+# Several threads at once: well below the 100/minute even when each is fast.
+PARALLEL = 5
 
 
 def die(msg, code=1):
@@ -466,7 +469,25 @@ def cmd_sub(args):
 
 
 def cmd_comments(args):
-    kind, *rest = classify(args.post)
+    get_token()  # once, before the workers would each fetch their own
+    failed = False
+    with ThreadPoolExecutor(PARALLEL) as ex:
+        jobs = [ex.submit(fetch_thread, args, p) for p in args.post]
+        for i, job in enumerate(jobs):
+            try:
+                thread = job.result()
+            except SystemExit:  # die() has printed why; the others still count
+                failed = True
+                continue
+            if i and not (args.json or getattr(args, "jsonl", False)):
+                print("\n" + "=" * 72 + "\n")
+            emit(args, *thread)
+    if failed:
+        sys.exit(1)
+
+
+def fetch_thread(args, url):
+    kind, *rest = classify(url)
     if kind not in ("thread", "comment"):
         die(f"that URL points at a {kind}, not a thread — use the `url` "
             f"command, which routes any reddit link to the right endpoint")
@@ -480,7 +501,7 @@ def cmd_comments(args):
         params["comment"] = focus
     res = api(f"/comments/{pid}", params)
     if not isinstance(res, list) or len(res) < 2:
-        die(f"no thread found for {args.post!r}")
+        die(f"no thread found for {url!r}")
 
     post = res[0]["data"]["children"][0]
     out = []
@@ -492,8 +513,8 @@ def cmd_comments(args):
     post_chars = args.body_chars and max(1500, args.body_chars)
     body = (f"{fmt_post(post, body_chars=post_chars)}\n\n{header}\n\n"
             + "\n\n".join(out))
-    emit(args, res, body, [record(post)] + comment_records(
-        res[1]["data"]["children"], 0, thread_link))
+    return res, body, [record(post)] + comment_records(
+        res[1]["data"]["children"], 0, thread_link)
 
 
 def cmd_url(args):
@@ -503,7 +524,7 @@ def cmd_url(args):
     if args.limit is None:  # comment-oriented default only for threads
         args.limit = 100 if kind in ("thread", "comment") else 15
     if kind in ("thread", "comment"):
-        args.post, args.sort = args.url, "top"
+        args.post, args.sort = [args.url], "top"
         return cmd_comments(args)
     if kind == "sub":
         args.sub, args.sort, args.time = rest[0], "hot", "day"
@@ -690,8 +711,8 @@ def main():
     s.set_defaults(func=cmd_sub)
 
     s = sub.add_parser("comments", parents=[common],
-                       help="full comment thread for a post")
-    s.add_argument("post", help="post id, t3_id, or reddit URL")
+                       help="full comment threads, fetched in parallel")
+    s.add_argument("post", nargs="+", help="post id, t3_id, or reddit URL")
     s.add_argument("--sort", default="top",
                    choices=["top", "best", "new", "controversial", "old", "qa"])
     s.add_argument("--limit", type=int, default=100)
