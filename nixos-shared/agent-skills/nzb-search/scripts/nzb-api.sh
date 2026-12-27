@@ -240,7 +240,12 @@ results() {
         esac
     done
     [[ "$sort" =~ ^(grabs|size|none)$ ]] || die "results: --sort must be grabs, size or none"
-    local records
+    local input records
+    input=$(cat)
+    # `search_all ... 2>&1 | results` mixes the skip notes into the JSON; say so
+    # instead of a bare jq parse error and a SIGPIPE (rc 141) upstream
+    jq empty 2>/dev/null <<< "$input" \
+        || die "results: stdin is not JSON (stderr merged in with 2>&1? keep it out of the pipe)"
     records=$(jq --arg sort "$sort" '
       def attrs($n): [(.attr // [])[]? | select(."@attributes".name == $n) | ."@attributes".value];
       def attr($n): attrs($n) | first;
@@ -262,7 +267,7 @@ results() {
       })
       | if $sort == "grabs" then sort_by(-(.grabs // -1))
         elif $sort == "size" then sort_by(-(.size_gb // 0))
-        else . end')
+        else . end' <<< "$input")
     if [[ -z "$table" ]]; then
         echo "$records"
         return 0
