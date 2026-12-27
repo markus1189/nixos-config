@@ -188,7 +188,8 @@ let
         - Friction is triaged by another job: from the newest
           scheduled-agent-friction-triage-report.md (state its date),
           list its open 🟢 items oldest first, one line each with the
-          diff path. Triage nothing yourself.
+          diff path. Together they are one `step` item: the diffs, tried
+          on a scratch clone. Triage nothing yourself.
       '';
     }
     {
