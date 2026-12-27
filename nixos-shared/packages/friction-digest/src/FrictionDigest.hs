@@ -142,6 +142,8 @@ summarizeFile since f = withFile f ReadMode $ \h -> summarize since (S.mapped Q.
 isFriction :: Block -> Bool
 isFriction = \case
   Para [Strong [Str "Friction"]] -> True -- FRIC/list
+  Para [Strong [Str "Friction", Str ":"]] -> True
+  Para [Strong [Str "Friction"], Str ":"] -> True
   Header _ _ [Str "Friction"] -> True -- /mh:retro
   _ -> False -- inline mentions, e.g. the rule text itself
 
@@ -153,7 +155,7 @@ mayHaveHeading = any heading . T.lines
   where
     heading l =
       let s = T.stripStart l
-       in any (`T.isPrefixOf` s) ["**Friction**", "__Friction__"]
+       in any (`T.isPrefixOf` s) ["**Friction**", "__Friction__", "**Friction:**", "__Friction:__"]
             || ("#" `T.isPrefixOf` s && "Friction" `T.isInfixOf` s)
             || T.strip l == "Friction" -- setext
 

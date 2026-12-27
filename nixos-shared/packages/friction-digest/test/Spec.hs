@@ -71,6 +71,8 @@ units =
     [ testCase "bold heading, no blank line, kept verbatim up to the next block" $
         frictionLists "TL;DR: x.\n\n**Friction**\n- `a.md`: one\n  continued\n- two\n\nafter\n"
           @?= ["**Friction**\n- `a.md`: one\n  continued\n- two"]
+    , testCase "colon in or after the bold (regression: the list was dropped)" $
+        concatMap frictionLists ["**Friction:**\n- a\n", "**Friction**:\n\n- b\n"] @?= ["**Friction:**\n- a", "**Friction**:\n\n- b"]
     , testCase "header form at end of text" $
         frictionLists "x\n\n### Friction\n\n- three\n" @?= ["### Friction\n\n- three"]
     , testCase "numbered list (regression: OrderedList was dropped)" $
@@ -161,13 +163,13 @@ genWords = T.unwords <$> Gen.list (Range.linear 1 8) (Gen.text (Range.linear 1 8
 
 -- Every heading form 'mayHaveHeading' lets through, setext included.
 headings :: [Text]
-headings = ["**Friction**", "__Friction__", "# Friction", "## Friction", "### Friction", "Friction\n---"]
+headings = ["**Friction**", "__Friction__", "**Friction:**", "__Friction:__", "**Friction**:", "# Friction", "## Friction", "### Friction", "Friction\n---"]
 
 -- A heading plus a bullet list, with or without a blank line between, items may wrap.
 genBlock :: Gen Text
 genBlock = do
   h <- Gen.element headings
-  sep <- if h `elem` ["**Friction**", "__Friction__"] then Gen.element ["\n", "\n\n"] else pure "\n\n"
+  sep <- if any (`T.isPrefixOf` h) ["**", "__"] then Gen.element ["\n", "\n\n"] else pure "\n\n"
   items <- Gen.list (Range.linear 1 4) $ do
     first <- genWords
     cont <- Gen.maybe genWords
