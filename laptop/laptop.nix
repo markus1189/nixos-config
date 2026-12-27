@@ -161,6 +161,13 @@
   services = {
     offlineimap.enable = false;
 
+    # Not hardware.trackpoint: that always writes 14 attributes, and the
+    # driver offers only sensitivity and press_to_select for this Elan, so
+    # each boot logged 12 udev errors.
+    udev.extraRules = ''
+      ACTION=="add|change", SUBSYSTEM=="input", ATTR{name}=="TPPS/2 Elan TrackPoint", ATTR{device/sensitivity}="112", ATTR{device/press_to_select}="0"
+    '';
+
     # required for suspend on low battery
     upower.enable = true;
 
@@ -318,13 +325,6 @@
       intel-compute-runtime
       intel-media-driver # iHD VAAPI driver — hw-decode on the Intel iGPU
     ];
-
-    trackpoint = {
-      device = "TPPS/2 Elan TrackPoint";
-      enable = true;
-      sensitivity = 112;
-      speed = 97;
-    };
 
     uinput.enable = true; # For Multimedia buttons on QuietComfort
   };
