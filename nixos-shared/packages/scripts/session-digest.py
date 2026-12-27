@@ -74,8 +74,9 @@ COMMIT_OUT = re.compile(
     r"^\[[^\]\s]+ ([0-9a-f]{7,})\] (.*)$", re.M
 )  # `git commit` stdout; -q prints none
 GIT_COMMIT = re.compile(
-    r"\bgit\b(?:\s+-C\s+(\S+))?[^|;&]*?\scommit\b(?![^|;&]*--dry-run)"
+    r"\bgit\b(?:\s+-C\s+(\S+))?[^|;&\n]*?\scommit\b(?![^|;&]*--dry-run)"
 )
+CD = re.compile(r"(?:^|[;&|(\n]|\b(?:then|do)\b)\s*cd\s+([^\s;&|)]+)")
 SUBJECT = re.compile(
     r"""\s-[a-zA-Z]*(?:m\s*(?:"\$\(cat <<'?\w+'?\n(?P<h>.*?)\n"""
     r"""|"(?P<d>(?:[^"\\]|\\.)*)"|'(?P<s>[^']*)')"""
@@ -144,10 +145,11 @@ def commit_intent(cmd, cwd):
     m = GIT_COMMIT.search(cmd)
     if not m:
         return None
-    cd = re.match(r"\s*cd\s+(\S+)\s*&&", cmd)
-    repo = (m[1] or (cd and cd[1]) or cwd).strip("\"'")
-    if repo.startswith("~"):
-        repo = str(Path.home()) + repo[1:]
+    repo = cwd
+    for d in [*CD.findall(cmd, 0, m.start()), *([m[1]] if m[1] else [])]:
+        d = re.sub(r"^(~|\$HOME)(?=/|$)", str(Path.home()), d.strip("\"'"))
+        if "$" not in d:  # other variables are unknown here
+            repo = os.path.join(repo, d)
     sm = SUBJECT.search(cmd, max(m.end() - 7, 0))
     subject = next(
         (g for g in (sm.group("h", "d", "s", "f") if sm else ()) if g), ""
@@ -415,6 +417,9 @@ def resolve_commits(s):
             # The commit failed (hook, nothing staged) or the repo is gone.
             s["unresolved"] += 1
             continue
+        if current is None and not git(top, "cat-file", "-t", h):
+            # The command hid where it ran (cd "$dir") or the repo is gone.
+            top = "unknown repo"
         current = current or h
         if (top, current) in seen:
             # A retry after a failed attempt (signing, hook) resolves to the

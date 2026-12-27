@@ -352,6 +352,40 @@ def test_failed_commit_is_counted_not_listed(tmp_path, repo):
     assert s["commits"] == [] and s["unresolved"] == 1
 
 
+@pytest.mark.parametrize(
+    "cmd",
+    [
+        "cd {repo}; git add f; git commit -m 'add f'",
+        "git status\ncd {repo}\ngit commit -m 'add f'",
+        "cd {parent} && cd work && git commit -m 'add f'",
+        "cd {parent}; git -C work commit -m 'add f'",
+    ],
+)
+def test_commit_booked_where_the_command_went(tmp_path, repo, cmd):
+    (repo / "f").write_text("f")
+    git(repo, "add", "f")
+    git(repo, "commit", "-qm", "add f")
+    h = git(repo, "rev-parse", "--short=7", "HEAD")
+    cmd = cmd.format(repo=repo, parent=repo.parent)
+    t = (
+        Transcript(cwd=str(tmp_path))
+        .user(0, "go")
+        .bash(1, cmd, f"[main {h}] add f")
+    )
+    c = parsed(tmp_path, t)["commits"][0]
+    assert (c["hash"], c["repo"], c["pushed"]) == (h, str(repo), False)
+
+
+def test_commit_in_unknown_repo_is_not_booked_to_the_cwd(tmp_path, repo):
+    t = (
+        Transcript(cwd=str(repo))
+        .user(0, "go")
+        .bash(1, 'cd "$D"; git commit -m "x"', "[main abcdef1] x")
+    )
+    c = parsed(tmp_path, t)["commits"][0]
+    assert (c["hash"], c["repo"]) == ("abcdef1", "unknown repo")
+
+
 def test_retried_commit_listed_once(tmp_path, repo):
     (repo / "e").write_text("e")
     git(repo, "add", "e")
