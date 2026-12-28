@@ -24,14 +24,14 @@ earlier dive (`treemd -s "<Title> [ID]" hn-daily.md`) and dump only
 new, reinforced or contradicted. Append it as `## <Title>: thread delta [ID]`.
 
 **Lead chase** (open what a lead points to and check it), also a subagent, one per lead:
-1. `scripts/dive-prompt.sh --chase N --slug SLUG ID <<< "$LEAD"`, with ID the story whose dive
-   holds the lead and `$LEAD` the entry copied verbatim from the dive's Leads. Prints
+1. `scripts/dive-prompt.sh --chase N --slug SLUG --lead K ID`, with ID the story whose dive
+   holds the lead and K its position in that dive's Leads. Prints
    `chase-SLUG.prompt.md` ([`chase-prompt.md`](../chase-prompt.md) filled); spawn as above.
 2. `--collect` takes `chase-SLUG` next to IDs and appends `chase-SLUG.out.md`, heading
    `## <who>: <what>: lead chase [ID]`. Its `Corrections to the lead` are what the dive got
    wrong: say them in the chat next to the verdict.
 3. An artifact that is no Leads entry (a system card, a paper) gets a one-line lead naming it
-   and its URL, with ID the story it belongs to.
+   and its URL on stdin instead of `--lead`, with ID the story it belongs to.
 
 Output is a `##` heading + metadata line + `###` subsections (Card, Leads, Discussion, Article,
 Cited Papers, Meta), see "Dive metadata contract" below. Dives before 2026-11-18 use the older

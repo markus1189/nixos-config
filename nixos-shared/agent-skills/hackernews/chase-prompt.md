@@ -2,7 +2,7 @@
 
 `scripts/dive-prompt.sh --chase` fills these; never substitute by hand:
 
-- `{{LEAD}}` — the lead entry verbatim, read from stdin
+- `{{LEAD}}` — the lead entry verbatim, from the dive's Leads (`--lead`) or stdin
 - `{{STORY_ID}}`, `{{STORY_TITLE}}` — the story whose dive produced the lead
 - `{{SLUG}}` — short name of the chase (`jbellis`, `deepinfer`)
 - `{{CHECK_N}}`, `{{HN_CLI}}`, `{{READER_PROFILE}}` — as in `deepdive-prompt.md`

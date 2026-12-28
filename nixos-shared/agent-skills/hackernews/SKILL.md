@@ -24,7 +24,7 @@ Top stories, search over stories and comments, and full comment threads, through
 ./scripts/hn-cli.sh -t COMMENT_ID            # one comment and its replies, headed by its story
 ./scripts/hn-cli.sh --delta FILE 50          # New/Movers tables against a daily file
 ./scripts/dive-prompt.sh --check N ID...     # deep-dive prompts; see references/deep-dives.md
-./scripts/dive-prompt.sh --chase N --slug S ID <<< "$LEAD"  # lead-chase prompt, same reference
+./scripts/dive-prompt.sh --chase N --slug S --lead K ID  # lead-chase prompt, same reference
 ```
 
 - **Search is exact**: typos are not matched and every word is required. `--fuzzy` turns

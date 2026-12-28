@@ -9,7 +9,7 @@ readonly API_BASE="https://hacker-news.firebaseio.com/v0"
 show_help() {
     cat <<EOF
 Usage: ${0##*/} --check N [--dir DIR] ID...
-       ${0##*/} --chase N --slug SLUG [--dir DIR] ID < LEAD
+       ${0##*/} --chase N --slug SLUG [--lead K] [--dir DIR] ID [< LEAD]
        ${0##*/} --collect FILE [--dir DIR] ID|chase-SLUG...
 
 Fill deepdive-prompt.md for each story and print one prompt path per ID; give
@@ -17,12 +17,13 @@ each path to a subagent as "Read <path> and follow it." The subagent writes
 its dive to DIR/ID.out.md.
 
 With --chase, fill chase-prompt.md for one lead instead: ID is the story whose
-dive holds the lead, stdin the lead entry verbatim. Prints
+dive holds the lead, given by --lead K or verbatim on stdin. Prints
 DIR/chase-SLUG.prompt.md; the subagent writes DIR/chase-SLUG.out.md.
 
   --check N       which check of the day the dives belong to
   --chase N       which check of the day the chase belongs to
   --slug SLUG     the chase's name: lowercase letters, digits, hyphens
+  --lead K        chase the K-th entry of the Leads in DIR/ID.out.md
   --collect FILE  append DIR/ID.out.md, or DIR/chase-SLUG.out.md for a
                   chase-SLUG argument, to FILE in argument order; fails
                   without appending anything if one is missing or empty or
@@ -35,7 +36,7 @@ EOF
 
 die() { echo "Error: $*" >&2; exit 1; }
 
-CHECK="" CHASE="" SLUG="" COLLECT="" DIR="${TMPDIR:-/tmp}/hn-dives/$(date +%F)"
+CHECK="" CHASE="" SLUG="" LEAD_NO="" COLLECT="" DIR="${TMPDIR:-/tmp}/hn-dives/$(date +%F)"
 IDS=()
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -43,6 +44,7 @@ while [[ $# -gt 0 ]]; do
         --check) CHECK="${2:-}"; shift 2 || die "--check requires a number" ;;
         --chase) CHASE="${2:-}"; shift 2 || die "--chase requires a number" ;;
         --slug) SLUG="${2:-}"; shift 2 || die "--slug requires a name" ;;
+        --lead) LEAD_NO="${2:-}"; shift 2 || die "--lead requires a number" ;;
         --collect) COLLECT="${2:-}"; shift 2 || die "--collect requires a file" ;;
         --dir) DIR="${2:-}"; shift 2 || die "--dir requires a directory" ;;
         -*) die "unknown option: $1" ;;
@@ -97,10 +99,21 @@ if [[ -n "$CHASE" ]]; then
     [[ "$CHASE" =~ ^[0-9]+$ ]] || die "--chase N requires a number"
     [[ "$SLUG" =~ ^[a-z0-9][a-z0-9-]*$ ]] || die "--slug SLUG is required: lowercase letters, digits, hyphens"
     ((${#IDS[@]} == 1)) || die "--chase takes exactly one story id"
-    [[ ! -t 0 ]] || die "--chase reads the lead entry from stdin"
-    lead=$(cat)
-    [[ -n "${lead//[[:space:]]/}" ]] || die "empty lead on stdin"
     id=${IDS[0]}
+    if [[ -n "$LEAD_NO" ]]; then
+        [[ "$LEAD_NO" =~ ^[1-9][0-9]*$ ]] || die "--lead K requires a positive number"
+        dive="$DIR/$id.out.md"
+        [[ -s "$dive" ]] || die "missing or empty: $dive"
+        lead=$(awk -v k="$LEAD_NO" '
+            /^##/ { inleads = ($0 == "### Leads"); next }
+            inleads && /^- / { n++ }
+            inleads && n == k && NF' "$dive")
+        [[ -n "$lead" ]] || die "no lead $LEAD_NO in $dive"
+    else
+        [[ ! -t 0 ]] || die "--chase needs --lead K or the lead entry on stdin"
+        lead=$(cat)
+        [[ -n "${lead//[[:space:]]/}" ]] || die "empty lead on stdin"
+    fi
     item=$(curl --fail -s --max-time 10 "$API_BASE/item/$id.json") || die "cannot fetch item $id"
     title=$(jq -r '.title // empty' <<< "$item")
     [[ -n "$title" ]] || die "item $id has no title (dead, deleted or a comment?)"

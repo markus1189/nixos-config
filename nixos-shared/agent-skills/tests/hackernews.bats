@@ -312,6 +312,21 @@ thread_fixture() {
     assert_output --partial "for --collect only"
 }
 
+@test "dive-prompt: --chase --lead takes the K-th entry of the dive's Leads" {
+    answer firebase-item-300 firebase-item-300.json
+    mkdir -p "$BATS_TEST_TMPDIR/dives"
+    printf '## A [300]\n\n### Card\n\n- card\n\n### Leads\n\n- one\n  https://example.com/1\n- two {{odd}}\n  https://example.com/2\n\n### Discussion\n\n- talk\n' \
+        > "$BATS_TEST_TMPDIR/dives/300.out.md"
+    run dive --chase 1 --slug two --lead 2 300
+    assert_success
+    run cat "$output"
+    assert_output --partial $'item?id=300):\n\n- two {{odd}}\n  https://example.com/2\n\nThe lead is'
+    run dive --chase 1 --slug two --lead 3 300
+    assert_failure
+    assert_output --partial "no lead 3"
+    assert [ -s "$BATS_TEST_TMPDIR/dives/300.out.md" ]
+}
+
 @test "dive-prompt: --collect takes chase stems and refuses reference-style links" {
     mkdir -p "$BATS_TEST_TMPDIR/dives"
     printf '# daily\n## Check 1\n' > "$BATS_TEST_TMPDIR/daily.md"
