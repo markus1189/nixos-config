@@ -186,7 +186,6 @@
       drivers = [
         pkgs.gutenprint
         pkgs.foo2zjs
-        pkgs.hplipWithPlugin
       ];
     };
 
