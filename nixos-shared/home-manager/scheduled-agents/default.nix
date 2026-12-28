@@ -168,10 +168,11 @@ let
           itself (a decision, a number, a design), with evidence. Not
           how I plan, schedule or track my own work.
         - One line on what you skipped and why.
-        - You see this machine, the web and ~/Stuff only. A deliverable
-          I owe may be done elsewhere: build it only if a file newer than
-          the assignment shows it's still open; else ask in one line.
-          Questions never replace work.
+        - You see this machine, the web and ~/Stuff, plus nuc over ssh
+          for short read-only checks. A deliverable I owe may be done
+          elsewhere: build it only if a file newer than the assignment
+          shows it's still open; else ask in one line. Questions never
+          replace work.
         - report-resolutions.md files since your last report hold my
           answers. Do what each says for its item: applied or killed →
           don't raise it again, snoozed until a date or event → not
@@ -264,10 +265,11 @@ let
         one). If no daily ran this
         morning, also cover what happened since the newest daily report.
 
-        You see this machine, the web and ~/Stuff only. A deliverable
-        I owe may be done elsewhere: build it only if a file newer than
-        the assignment shows it's still open; else ask in one line.
-        Questions never replace work.
+        You see this machine, the web and ~/Stuff, plus nuc over ssh
+        for short read-only checks. A deliverable I owe may be done
+        elsewhere: build it only if a file newer than the assignment
+        shows it's still open; else ask in one line. Questions never
+        replace work.
 
         report-resolutions.md files since your last report hold my
         answers; count them in Follow-through. Do what each says for its
