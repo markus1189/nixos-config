@@ -51,15 +51,15 @@ for image/transcribe/emacs. Model slugs appear in **multiple independent files**
 |-------|-----------|
 | `vertex/gemini-3.8-flash@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision), `gemini-vision.sh:20` (Requesty /chat) — vision + tools verified 2026-09 |
 | `vertex/gemini-3.5-flash-lite@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — vision + opencode tool run verified 2026-10 |
-| `vertex/gemini-4-argon@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — CAKE, streaming tools + `reasoning_effort`, pi and opencode two-tool runs verified 2026-10. Some prompts (e.g. "read /etc/hostname") come back HTTP 200 with empty `choices` and 0 tokens, no error. Audio: `transcribe.sh` fallback; Requesty drops `input_audio` parts silently (the model then invents text), a `file` part with an `audio/mpeg` data URI works, verified 2026-12 |
-| `vertex/gemini-4-carbon@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — CAKE, streaming tools + `reasoning_effort`, pi and opencode two-tool runs verified 2026-11 |
+| `vertex/gemini-4-argon@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — CAKE, streaming tools + `reasoning_effort`, pi and opencode two-tool runs verified 2026-10. Some prompts (e.g. "read /etc/hostname") come back HTTP 200 with empty `choices` and 0 tokens, no error. Google retired Argon on AI Studio 2026-12-15 (routes to Carbon); Vertex still lists it |
+| `vertex/gemini-4-carbon@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — CAKE, streaming tools + `reasoning_effort`, pi and opencode two-tool runs verified 2026-11. Audio: `transcribe.sh` fallback; Requesty drops `input_audio` parts silently (the model then invents text), a `file` part with an `audio/mpeg` data URI works, verified 2026-12 |
 | `vertex/gemini-4-hydrogen@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — same checks as Carbon, verified 2026-11 |
 | `vertex/gemini-4-neon@eu` | `pi-agent/models.json` (requesty-google), `laptop/home.nix` (opencode, vision) — priciest Gemini 4 tier ($3.3/$16.5); router says `supports_tool_calls: null`, but CAKE, streaming tools + `reasoning_effort`, pi and opencode two-tool runs verified 2026-11 |
 | `google/gemini-3.5-flash`, `google/gemini-3.1-flash-lite` | `emacs-config.el` (gptel, OpenRouter) |
 | `google/gemini-nano-banana-3` | `nano-banana.sh` (default, OpenRouter) — 1K–8K, 8:1 verified 2026-12; 0.5K rejected by API |
 | `google/gemini-3.1-flash-image` | `nano-banana.sh` (flash, OpenRouter) |
 | `google/gemini-3-pro-image` | `nano-banana.sh` (pro, OpenRouter) — refuses 4K, measured 2026-12 |
-| `google/gemini-4-argon` | `transcribe.sh` primary (OpenRouter, `provider.zdr` → Vertex) — speaker turns in 3/3 runs vs 3.6/3.8-flash 2/5, ~$0.38/h audio, verified 2026-10 |
+| `google/gemini-4-carbon` | `transcribe.sh` primary (OpenRouter, `provider.zdr` → Vertex) — replaced Argon; all 4 speakers named in 3/3 runs (one via Requesty) vs `google/gemini-helium` 1/3, ~$0.80/h audio, verified 2026-12 |
 
 ### OpenAI GPT (Requesty EU via Azure)
 

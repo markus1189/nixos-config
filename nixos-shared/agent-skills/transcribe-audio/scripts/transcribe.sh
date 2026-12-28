@@ -3,7 +3,7 @@
 # shellcheck shell=bash
 set -euo pipefail
 
-# Transcribe audio files using Gemini 4 Argon via OpenRouter, falling back to Requesty EU
+# Transcribe audio files using Gemini 4 Carbon via OpenRouter, falling back to Requesty EU
 # Usage: transcribe.sh [-o OUTPUT.md] [--via requesty|openrouter] <audio-file> [prompt]
 #
 # Long recordings (> CHUNK_THRESHOLD_SEC) are automatically split into chunks,
@@ -23,10 +23,12 @@ readonly RETRY_BASE_SLEEP=4                 # backoff base: 4s, 8s, 16s
 readonly CURL_MAX_TIME=600                  # per-request timeout (s)
 readonly CHUNK_MARKER='<!-- chunked transcript: no summary included; the agent should read this and append a single merged "## Summary" -->'
 
-# 3.6/3.8-flash cost a third but collapsed the speaker turns into a few long
-# unlabelled blocks in 3 of 5 runs on a 23-min meeting; argon: 0 of 3.
-readonly REQUESTY_MODEL="vertex/gemini-4-argon@eu"
-readonly OPENROUTER_MODEL="google/gemini-4-argon"
+# Cheaper models lose the speakers: 3.6/3.8-flash collapsed the turns into a few
+# long unlabelled blocks in 3 of 5 runs on a 23-min meeting; helium (a third of
+# the cost) left "Speaker N" labels in 2 of 3 runs on a 4-person meeting where
+# carbon named everyone in 3 of 3 (2026-12). Requesty EU has no helium.
+readonly REQUESTY_MODEL="vertex/gemini-4-carbon@eu"
+readonly OPENROUTER_MODEL="google/gemini-4-carbon"
 # Requesty drops an input_audio part without an error and the model then
 # invents a transcript (a 4 s clip came back as 4 min about Madrid and Tokyo).
 # Expected prompt tokens: the prompt text (default prompt: 4.0 chars per token,
@@ -323,7 +325,7 @@ request_one() {
   fi
   # NOTE: gemini-3.x-flash forces reasoning ("cannot be disabled"). Left at
   # default effort it burns the whole output budget thinking and returns empty
-  # content, so we pin effort=low — it (and 4-argon) emits the transcript with
+  # content, so we pin effort=low — it (and 4-carbon) emits the transcript with
   # ~0 reasoning.
   # zdr: only Gemini's Vertex endpoints are zero-data-retention; unpinned,
   # OpenRouter also routes to AI Studio (1 of 6 runs did). Requesty has no
