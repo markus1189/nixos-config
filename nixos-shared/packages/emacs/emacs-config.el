@@ -215,7 +215,7 @@ merely disfigured by the global line numbers."
   :demand t
   :bind-keymap ("C-c p" . cape-prefix-map)
   :init
-  ;; capf order matters: the buffer-local ones (lsp, elisp) are pushed in
+  ;; capf order matters: the buffer-local ones (eglot, elisp) are pushed in
   ;; front of these by their own modes.
   (add-hook 'completion-at-point-functions #'cape-file)
   (add-hook 'completion-at-point-functions #'cape-dabbrev))
@@ -246,7 +246,7 @@ merely disfigured by the global line numbers."
   (flymake-no-changes-timeout 0.5)
   (flymake-fringe-indicator-position 'right-fringe)
   ;; Diagnostics live in the fringe + echo area; end-of-line overlays fight
-  ;; with `display-line-numbers' and lsp lenses.
+  ;; with `display-line-numbers'.
   (flymake-show-diagnostics-at-end-of-line nil))
 
 (use-package eldoc
@@ -1387,52 +1387,23 @@ Point stays on the same-named entry if the target has one."
                 '(("Nix" (nixfmt))
                   ("JSON" (jq)))))
 
-;; set prefix for lsp-command-keymap (few alternatives - "C-l", "C-c l")
-(setq lsp-keymap-prefix "s-\\")
-
-(use-package lsp-mode
-  :ensure t
-  :hook (;; replace XXX-mode with concrete major-mode(e. g. python-mode)
-         ;; (XXX-mode . lsp)
-         ;; if you want which-key integration
-         (lsp-mode . lsp-enable-which-key-integration)
-         (lsp-mode . lsp-lens-mode))
-  :commands (lsp lsp-deferred)
-  :init
-  ;; Both must be set *before* lsp-mode loads: lsp-completion sets up its
-  ;; frontend at load time, and :none is what keeps it off company.
-  (setq lsp-diagnostics-provider :flymake)
-  (setq lsp-completion-provider :none)
+;; Started by hand with M-x eglot.
+(use-package eglot
+  :ensure nil
+  :custom
+  (eglot-autoshutdown t)
+  :bind (:map eglot-mode-map
+              ("C-c l a" . eglot-code-actions)
+              ("C-c l r" . eglot-rename)
+              ("C-c l f" . eglot-format)
+              ("C-c l o" . eglot-code-action-organize-imports)
+              ("C-c l i" . eglot-find-implementation)
+              ("C-c l t" . eglot-find-typeDefinition)
+              ("C-c l h" . eglot-show-call-hierarchy))
   :config
   ;; Flymake >= 1.4 skips backends in buffers failing `trusted-content-p'.
   ;; This one only relays diagnostics from the already running server.
-  (put 'lsp-diagnostics--flymake-backend 'flymake-always-safe t))
-
-(use-package lsp-haskell
-  :ensure t
-  :after lsp-mode)
-
-(use-package lsp-metals
-  :ensure t
-  :after lsp-mode
-  :init
-  (setq lsp-metals-treeview-show-when-views-received t))
-
-(use-package lsp-pyright
-  :ensure t
-  :after lsp-mode)
-
-(use-package lsp-treemacs
-  :ensure t
-  :after lsp-mode)
-
-(use-package lsp-ui :commands lsp-ui-mode)
-(use-package dap-mode
-  :hook
-  (lsp-mode . dap-mode)
-  (lsp-mode . dap-ui-mode))
-
-;; (use-package dap-LANGUAGE) to load the dap adapter for your language
+  (put 'eglot-flymake-backend 'flymake-always-safe t))
 
 (use-package js2-mode
   :ensure t)

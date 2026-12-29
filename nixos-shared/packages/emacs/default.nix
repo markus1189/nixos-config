@@ -109,16 +109,6 @@ emacs.pkgs.withPackages (
       lua-mode
       log4j-mode
       mh-annotate
-      ##########
-      # LSP mode
-      lsp-mode
-      lsp-haskell
-      lsp-metals
-      lsp-pyright
-      lsp-treemacs
-      lsp-ui
-      dap-mode
-      ##########
       markdown-mode
       mermaid-mode
       markdown-preview-mode
