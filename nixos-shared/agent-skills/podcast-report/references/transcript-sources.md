@@ -18,7 +18,7 @@ descriptions match too. Open the page and look.
 | NPR | `npr.org/transcripts/<id>`, linked from the episode page | `Name:` per paragraph | |
 | zeit.de | — | — | 403 |
 | Pocket Casts | show notes JSON, `pocket_casts_transcripts` | none (0 of 27 checked) | generated only where the feed has none, mostly |
-| Transistor, Libsyn, Acast, Spotify for Creators | nothing found | — | |
+| Transistor, Libsyn, Acast, Spotify for Creators | nothing found | — | actual-play and video shows: try their YouTube channel (next row) |
 | YouTube (video podcasts) | `yt-dlp` captions, `en-orig` json3 (recipe: global instructions, Web Search) | none | auto-captions drop turn changes; on a video, an `ffmpeg` frame at a quote's timestamp shows who speaks. `podcast.py` takes no YouTube URL: metadata from `yt-dlp -J` |
 
 "Nothing found" on a host means the host, not the show: open the show's own site (the feed's
