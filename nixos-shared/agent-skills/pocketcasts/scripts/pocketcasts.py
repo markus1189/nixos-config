@@ -183,7 +183,10 @@ def up_next_episodes(resp):
 
 
 def pct(ep):
-    return (ep.get("playedUpTo") or 0) * 100 // max(ep.get("duration") or 1, 1)
+    # Pocket Casts reports duration 0 for some episodes finished years ago.
+    if not ep.get("duration"):
+        return 100 if ep.get("playingStatus") == PLAYED else 0
+    return (ep.get("playedUpTo") or 0) * 100 // ep["duration"]
 
 
 def line(ep):
@@ -287,7 +290,8 @@ def cmd_episodes(pc, args):
     category = " / ".join(c.strip() for c in (pod.get("category") or "?").splitlines())
     print(f"{pod['title']} · {category} · {len(pod['episodes'])} episodes")
     show([{"uuid": e["uuid"], "title": e["title"], "published": e["published"], "duration": e.get("duration"),
-           "podcastTitle": pod["title"], **mine.get(e["uuid"], {})} for e in pod["episodes"]], args.n)
+           "podcastTitle": pod["title"],
+           **{k: v for k, v in mine.get(e["uuid"], {}).items() if k != "duration" or v}} for e in pod["episodes"]], args.n)
 
 
 def cmd_episode(pc, args):

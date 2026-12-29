@@ -86,3 +86,8 @@ print([(e['podcastUuid'], p.line(e)[:4]) for e in eps])"
     run py "print(p.seconds('75'), p.seconds('10:00'), p.seconds('1:02:03'))"
     assert_output "75 600 3723"
 }
+
+@test "played %: an episode without a duration is 100 when played, else 0" {
+    run py "print([p.pct({'playedUpTo': 4761, 'duration': 0, 'playingStatus': s}) for s in (p.PLAYED, p.IN_PROGRESS)], p.pct({'playedUpTo': 500, 'duration': 1000}))"
+    assert_output "[100, 0] 50"
+}
