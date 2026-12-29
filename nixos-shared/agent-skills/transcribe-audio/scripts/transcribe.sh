@@ -21,6 +21,12 @@ readonly MAX_PARALLEL=2                    # concurrent chunk transcriptions
 readonly MAX_ATTEMPTS=3                     # curl attempts per request
 readonly RETRY_BASE_SLEEP=4                 # backoff base: 4s, 8s, 16s
 readonly CURL_MAX_TIME=600                  # per-request timeout (s)
+# OpenRouter refuses a request (402) whose max_tokens the balance can't cover, so
+# ask for what the clip can need. Transcripts came to at most 8 tokens per
+# second of audio (26 recordings up to 2026-12, argon and 3.6-flash).
+readonly OUT_TOKENS_PER_SEC=12
+readonly OUT_TOKENS_BASE=4000               # summary and reasoning
+readonly OUT_TOKENS_MAX=60000               # retry after a cut-off, and unknown length
 readonly CHUNK_MARKER='<!-- chunked transcript: no summary included; the agent should read this and append a single merged "## Summary" -->'
 
 # Cheaper models lose the speakers: 3.6/3.8-flash collapsed the turns into a few
@@ -274,15 +280,17 @@ transcribe_one() {
     echo "base64 encode failed ($slug)" >&2; return 1
   fi
 
-  local secs min_tokens backend
+  local secs min_tokens max_tokens backend
   secs="$(ffprobe -v error -show_entries format=duration \
     -of default=noprint_wrappers=1:nokey=1 "$mp3" 2>/dev/null | cut -d. -f1)"
   [[ "$secs" =~ ^[0-9]+$ ]] || secs=0
   min_tokens=$(( ${#prompt} * 2 / 9 + secs * MIN_AUDIO_TOKENS_PER_SEC ))
+  max_tokens=$(( OUT_TOKENS_BASE + secs * OUT_TOKENS_PER_SEC ))
+  (( secs > 0 && max_tokens < OUT_TOKENS_MAX )) || max_tokens=$OUT_TOKENS_MAX
 
   for backend in "${BACKENDS[@]}"; do
     [[ -n "${API_KEY[$backend]:-}" ]] || continue
-    if request_one "$backend" "$prompt" "$b64" "$audio" "$slug.$backend" "$min_tokens"; then
+    if request_one "$backend" "$prompt" "$b64" "$audio" "$slug.$backend" "$min_tokens" "$max_tokens"; then
       return 0
     fi
     echo "Backend $backend failed ($slug)" >&2
@@ -290,9 +298,9 @@ transcribe_one() {
   return 1
 }
 
-# request_one <backend> <system_prompt> <b64_file> <audio_name> <slug> <min_prompt_tokens>
+# request_one <backend> <system_prompt> <b64_file> <audio_name> <slug> <min_prompt_tokens> <max_tokens>
 request_one() {
-  local backend="$1" prompt="$2" b64="$3" audio="$4" slug="$5" min_tokens="$6"
+  local backend="$1" prompt="$2" b64="$3" audio="$4" slug="$5" min_tokens="$6" max_tokens="$7"
   local payload="$WORK_DIR/${slug}.payload.json"
   local resp="$WORK_DIR/${slug}.response.json"
   local model
@@ -302,6 +310,7 @@ request_one() {
     --arg backend "$backend" \
     --arg model "$model" \
     --arg system "$prompt" \
+    --argjson max_tokens "$max_tokens" \
     --arg fmt "mp3" \
     --rawfile audio "$b64" \
     --arg fname "$(basename "$audio")" \
@@ -316,7 +325,7 @@ request_one() {
           {type: "text", text: ("Please process this audio file: " + $fname)}
         ]}
       ],
-      max_tokens: 60000
+      max_tokens: $max_tokens
     } + (if $backend == "requesty"
          then {reasoning_effort: "low"}
          else {reasoning: {effort: "low"}, provider: {zdr: true}, usage: {include: true}} end)
@@ -347,6 +356,15 @@ request_one() {
 
     err_msg="$(jq -r '.error.message // empty' "$resp")"
     [[ -n "$err_msg" ]] && { echo "API error ($slug): $err_msg" >&2; return 1; }
+
+    if [[ "$(jq -r '.choices[0].finish_reason // empty' "$resp")" == length ]]; then
+      echo "Output cut off at $max_tokens tokens ($slug)" >&2
+      (( max_tokens < OUT_TOKENS_MAX )) || return 1
+      max_tokens=$OUT_TOKENS_MAX
+      jq --argjson m "$max_tokens" '.max_tokens = $m' "$payload" > "$payload.full" \
+        && mv "$payload.full" "$payload" || return 1
+      continue
+    fi
 
     text="$(jq -r '.choices[0].message.content // empty' "$resp")"
     if [[ -n "$text" ]]; then

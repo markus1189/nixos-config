@@ -113,6 +113,7 @@ After transcription (or when an existing transcript is available), support any f
 - **Retry**: each request retries up to 3× with exponential backoff (4/8/16s) on
   transient failures (HTTP 429/500/502/503/504, curl timeout/connection errors).
   Non-retryable errors (other 4xx, bad payload) fail fast.
+- **Output limit**: `max_tokens` grows with the clip's length, so a low OpenRouter balance still covers short files (402 = top up). A response cut off at it is retried once at 60,000, then counts as failed
 - **Timeout**: 600s per request — chunks keep each request well under it
 - **Atomic output**: `-o FILE` stages to a temp file in the destination dir and
   renames on success only; a failed run never leaves an empty/partial `.md`
