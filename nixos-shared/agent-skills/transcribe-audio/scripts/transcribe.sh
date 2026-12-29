@@ -4,7 +4,7 @@
 set -euo pipefail
 
 # Transcribe audio files using Gemini 4 Carbon via OpenRouter, falling back to Requesty EU
-# Usage: transcribe.sh [-o OUTPUT.md] [--via requesty|openrouter] <audio-file> [prompt]
+# Usage: transcribe.sh [-o OUTPUT.md] [--via requesty|openrouter] [--model SLUG] <audio-file> [prompt]
 #
 # Long recordings (> CHUNK_THRESHOLD_SEC) are automatically split into chunks,
 # transcribed in parallel, and reassembled. For chunked recordings the script
@@ -98,6 +98,8 @@ Options:
                 prompt is used, on every chunk.
   --via BACKEND openrouter or requesty only, no fallback. Default:
                 OpenRouter, then Requesty EU for any request OpenRouter fails.
+  --model SLUG  Another model, to compare. Slugs differ per backend, so there
+                is no fallback: OpenRouter unless --via says requesty.
 
 Examples:
   $SCRIPT_NAME meeting.mp3
@@ -121,6 +123,7 @@ error_exit() {
 OUTPUT_PATH=""
 CONTEXT=""
 VIA=""
+MODEL_OVERRIDE=""
 POSITIONAL=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -136,12 +139,16 @@ while [[ $# -gt 0 ]]; do
       [[ $# -ge 2 ]] || error_exit "--via requires an argument"
       [[ "$2" == requesty || "$2" == openrouter ]] || error_exit "--via must be requesty or openrouter"
       VIA="$2"; shift 2 ;;
+    --model)
+      [[ $# -ge 2 && -n "$2" ]] || error_exit "--model requires an argument"
+      MODEL_OVERRIDE="$2"; shift 2 ;;
     --) shift; while [[ $# -gt 0 ]]; do POSITIONAL+=("$1"); shift; done ;;
     -*) error_exit "Unknown option: $1" ;;
     *) POSITIONAL+=("$1"); shift ;;
   esac
 done
 set -- "${POSITIONAL[@]+"${POSITIONAL[@]}"}"
+[[ -z "$MODEL_OVERRIDE" ]] || VIA="${VIA:-openrouter}"
 
 [[ $# -ge 1 ]] || usage
 
@@ -305,6 +312,7 @@ request_one() {
   local resp="$WORK_DIR/${slug}.response.json"
   local model
   if [[ "$backend" == requesty ]]; then model="$REQUESTY_MODEL"; else model="$OPENROUTER_MODEL"; fi
+  model="${MODEL_OVERRIDE:-$model}"
 
   if ! jq -n \
     --arg backend "$backend" \
