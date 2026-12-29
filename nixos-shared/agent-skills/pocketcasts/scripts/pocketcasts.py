@@ -29,7 +29,8 @@ U = episode uuid, P = podcast uuid, as the reads print them. -n 0 lists everythi
 Exit codes: 0 ok · 1 error (message says why) · 2 bad arguments ·
 3 needs a choice (candidates are printed; rerun with --uuid).
 
-Login: `pass api/pocketcasts/user` and `pass api/pocketcasts/password`.
+`notes` and `search --episodes` use public data. The rest logs in with
+`pass api/pocketcasts/user` and `pass api/pocketcasts/password`.
 """
 
 import argparse
@@ -106,6 +107,13 @@ def podcast(uuid):
     return r.json()["podcast"]
 
 
+def podcast_of(episode_uuid):
+    """The podcast uuid of an episode, from where its public share link redirects. None if unknown."""
+    r = requests.get(f"https://pca.st/episode/{episode_uuid}", timeout=30, allow_redirects=False)
+    m = re.search(rf"/podcast/[^/]+/({UUID.pattern})/", r.headers.get("Location") or "")
+    return m and m[1]
+
+
 def show_notes(podcast_uuid, episode_uuid):
     """The episode's entry in Pocket Casts' show notes: show_notes (HTML), link, chapters,
     transcripts (the feed's podcast:transcript tags) and pocket_casts_transcripts (generated
@@ -120,17 +128,20 @@ def show_notes(podcast_uuid, episode_uuid):
 
 
 class PocketCasts:
-    """A logged-in session; subscriptions and podcast titles are fetched once per run."""
+    """The account. Logs in on the first request that needs it; subscriptions and podcast titles are fetched once per run."""
 
     def __init__(self):
+        self._subs = None
+        self._titles = {}
+
+    @functools.cached_property
+    def auth(self):
         r = requests.post(f"{API}/user/login", timeout=30, json={
             "email": pass_get("api/pocketcasts/user"), "password": pass_get("api/pocketcasts/password"),
             "scope": "webplayer"})
         if r.status_code != 200:
             die(f"Pocket Casts login: HTTP {r.status_code} {r.text[:200]}")
-        self.auth = {"Authorization": f"Bearer {r.json()['token']}"}
-        self._subs = None
-        self._titles = {}
+        return {"Authorization": f"Bearer {r.json()['token']}"}
 
     def post(self, path, body=None, missing_ok=False):
         r = requests.post(f"{API}{path}", json=body or {}, timeout=30, headers=self.auth)
@@ -299,9 +310,11 @@ def cmd_episode(pc, args):
 
 
 def cmd_notes(pc, args):
-    ep = pc.episode(args.uuid)
-    sn = show_notes(ep["podcastUuid"], ep["uuid"])
-    print(f"{ep['podcastTitle']} · {ep['title']}")
+    pod_uuid = podcast_of(args.uuid) or pc.episode(args.uuid)["podcastUuid"]
+    sn = show_notes(pod_uuid, args.uuid)
+    pod = podcast(pod_uuid) or {}
+    title = next((e["title"] for e in pod.get("episodes") or [] if e["uuid"] == args.uuid), sn.get("title"))
+    print(f"{pod.get('title')} · {title}")
     if sn.get("link"):
         print(f"page: {sn['link']}")
     for origin, key in (("feed", "transcripts"), ("pocketcasts", "pocket_casts_transcripts")):

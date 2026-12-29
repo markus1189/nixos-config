@@ -23,7 +23,8 @@ take; `subs` and `search` print podcast uuids.
   adding bookmarks (no delete endpoint found), filters, per-show settings.
 
 Exit 1 with `pass … failed` means the gpg key is locked: tell the user to unlock it at the
-desktop, or from the phone with `/phone-tunnel` when away, and stop. Exit 3 from `pick`
+desktop, or from the phone with `/phone-tunnel` when away, and stop; only `notes` and
+`search --episodes` work without it. Exit 3 from `pick`
 prints the candidates: rerun with `--uuid` if the request decides it, else ask with that
 list.
 
