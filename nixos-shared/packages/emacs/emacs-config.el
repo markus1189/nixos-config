@@ -252,7 +252,12 @@ merely disfigured by the global line numbers."
 (use-package eldoc
   :ensure nil
   :custom
-  (eldoc-documentation-strategy #'eldoc-documentation-compose))
+  (eldoc-documentation-strategy #'eldoc-documentation-compose)
+  :config
+  ;; ElDoc stays silent after commands it does not know, which hid eglot's
+  ;; code action hint after jumping to a diagnostic.
+  (eldoc-add-command 'flymake-goto-next-error
+                     'flymake-goto-prev-error))
 
 (use-package flymake-collection
   :ensure t
@@ -1392,6 +1397,13 @@ Point stays on the same-named entry if the target has one."
   :ensure nil
   :custom
   (eglot-autoshutdown t)
+  ;; Preview code actions as a diff.  Not keyed on `eglot-code-actions':
+  ;; eglot matches `this-command', which is `vertico-exit' after picking
+  ;; from the menu, so the preview has to be the default.
+  (eglot-confirm-server-edits
+   '((eglot-rename . maybe-summary)
+     (eglot-code-action-organize-imports . maybe-summary)
+     (t . diff)))
   :bind (:map eglot-mode-map
               ("C-c l a" . eglot-code-actions)
               ("C-c l r" . eglot-rename)
