@@ -761,11 +761,47 @@ argument, and for client frames via `after-make-frame-functions'."
     (setq gcmh-verbose nil)
     (gcmh-mode 1))
 
-  (setq erc-autojoin-channels-alist
-        '(("irchighway.net" "#ebooks")))
-
   (global-subword-mode)
   )
+
+(use-package erc
+  :ensure nil
+  :commands (mh/irc-highway mh/irc-dejatoons)
+  :hook (erc-mode . mh/display-line-numbers--turn-off)
+  :custom
+  ;; Keys must be network symbols: ERC records joins under those, so a
+  ;; host string leaves a second entry that /part does not remove
+  (erc-autojoin-channels-alist '((irchighway "#ebooks")
+                                 (DejaToons "#rpg-books")))
+  (erc-server-reconnect-timeout 30)
+  (erc-interactive-display 'buffer)
+  (erc-inhibit-multiline-input t)
+  (erc-ask-about-multiline-input t)
+  (erc-fill-function #'erc-fill-wrap)
+  (erc-fill-static-center 18)
+  (erc-track-exclude-types '("JOIN" "PART" "QUIT" "NICK" "MODE" "333" "353"))
+  (erc-dcc-get-default-directory "~/Downloads/")
+  :config
+  (setopt erc-modules (seq-union '(nicks scrolltobottom) erc-modules))
+
+  (defun mh/irc--read-nick ()
+    "Ask for a nick; ERC's own fallback would be the login name."
+    (let ((nick (string-trim (read-string "IRC nick: "))))
+      (if (string-empty-p nick)
+          (user-error "No nick given")
+        nick)))
+
+  (defun mh/irc-highway ()
+    "Connect to IRCHighway over TLS."
+    (interactive)
+    (erc-tls :server "irc.irchighway.net" :port 6697
+             :nick (mh/irc--read-nick)))
+
+  (defun mh/irc-dejatoons ()
+    "Connect to DejaToons over TLS."
+    (interactive)
+    (erc-tls :server "cotterpin.dejatoons.net" :port 6697
+             :nick (mh/irc--read-nick))))
 
 (use-package quick-yes
   ;; site-lisp file without autoloads; the bound symbols are
