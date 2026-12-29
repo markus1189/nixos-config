@@ -6,8 +6,9 @@ description: "Lists, reads and books entries in a Splid group (the shared-expens
 # splid
 
 `./scripts/splid.py --group ID <members|balance|list|show|add>`; `--help` per
-subcommand. The caller supplies the group objectId (`--group` or
-`$SPLID_GROUP`); never guess one. Members are names as in the app, not IDs.
+subcommand. The group objectId comes from the caller (`--group` or
+`$SPLID_GROUP`), else from `SPLID_GROUP_ID` in `/run/agenix/splid.env`; never
+guess one. Members are names as in the app, not IDs.
 
 - `add` is a dry run unless `--yes`. Show it and post with `--yes` only after
   an explicit yes to that dry run: every member sees the entry at once. Report
