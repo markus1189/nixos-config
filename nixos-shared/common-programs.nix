@@ -33,9 +33,8 @@
       # because nuc has no local checkout worth building and overrides it.
       flake = lib.mkDefault "/home/${config.my.userName}/repos/nixos-config";
 
-      # Off everywhere: on the laptops nix.gc.automatic is false and collection
-      # stays a manual decision, on nuc it is already automatic at 03:15. Run it
-      # by hand when wanted:
+      # Off everywhere: nuc and p1 collect nightly (auto-upgrade.nix), on p1g8
+      # it stays a manual decision. Run it by hand when wanted:
       #   nh clean all --keep-since 5d --keep 3
       # It is gcroot- and direnv-aware, which plain nix-collect-garbage is not.
       clean.enable = false;
