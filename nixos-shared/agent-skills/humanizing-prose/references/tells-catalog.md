@@ -52,6 +52,8 @@ Strong but *not* conclusive (humans do these too): sections the assignment never
 
 Fix: delete the dismissed half and state the actual claim. The first four variants are per-instance signals; one "rather than" is noise.
 
+**Negated-agent relative clause** [Tier 2; [single source](https://news.ycombinator.com/item?id=51100416), December 2026, weigh low; reported for Claude since ~Opus 4.7]: "tracks that no human wrote", "a question no dashboard answers". Fix: say it plainly ("tracks not written by humans"), or cut the clause if it only adds drama.
+
 **Trailing participle commentary** [Tier 1]: "...highlighting its enduring legacy", "...ensuring a seamless experience", "...contributing to the broader ecosystem". RAG-era twist: newer chatbots attach these canned analyses to *named sources or real-looking citations* ("Roger Ebert highlighted the lasting influence...") regardless of what the source says — verify the source, don't just style-check.
 
 **Significance inflation** [Tier 1]: "...marking a pivotal moment in...", "...setting the stage for...", "...stands as a testament to...", "...underscores its importance...".
