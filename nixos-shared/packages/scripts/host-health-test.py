@@ -59,6 +59,29 @@ def test_each_problem_becomes_an_issue():
     assert "memory pressure" in out
 
 
+def test_failed_upgrade_names_the_first_failed_build():
+    d = clean()
+    d["upgrade"] = {"result": "exit-code", "status": "1", "last": NOW}
+    assert "result exit-code (exit 1)\n" in hh.render(d, "h", NOW)
+    d["upgrade"]["failed_build"] = "hplip-3.26.6-plugin.run"
+    out = hh.render(d, "h", NOW)
+    assert "(exit 1), first failed build `hplip-3.26.6-plugin.run`" in out
+
+
+def test_first_failed_build_takes_the_root_cause(monkeypatch):
+    class P:
+        stdout = (
+            "error: Cannot build '/nix/store/ia6v-hplip-plugin.run.drv'.\n"
+            "error: Cannot build '/nix/store/8hd8-hplip.drv'.\n"
+        )
+
+    monkeypatch.setattr(hh.subprocess, "run", lambda *a, **k: P)
+    assert hh.first_failed_build("x") == "hplip-plugin.run"
+    P.stdout = ""
+    assert hh.first_failed_build("x") is None
+    assert hh.first_failed_build("") is None
+
+
 def test_failed_collector_is_reported_not_hidden():
     d = clean()
     del d["journal"]

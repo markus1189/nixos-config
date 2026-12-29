@@ -38,6 +38,7 @@ TIMER_GRACE_S = 3600
 JOURNAL_TOP = 10
 # p1g8 logs ~700 err lines a day, mostly podman scopes with hashed names.
 HASH = re.compile(r"[0-9a-f]{12,}")
+CANNOT_BUILD = re.compile(r"Cannot build '/nix/store/[^-']+-([^']+)\.drv'")
 
 
 def run(*cmd):
@@ -76,9 +77,26 @@ def failed_units():
     return res
 
 
+def first_failed_build(invocation):
+    """The derivation that failed first; the later ones only needed it."""
+    if not invocation:
+        return None
+    # Not run(): journalctl -g exits 1 when nothing matches.
+    out = subprocess.run(
+        [
+            JOURNALCTL, f"_SYSTEMD_INVOCATION_ID={invocation}",
+            "-g", "error: Cannot build", "-o", "cat", "-q", "--no-pager",
+        ],
+        capture_output=True, text=True, timeout=30,
+    ).stdout
+    m = CANNOT_BUILD.search(out)
+    return m and m[1]
+
+
 def upgrade():
     svc = show(
-        "nixos-upgrade.service", "LoadState", "Result", "ExecMainStatus"
+        "nixos-upgrade.service",
+        "LoadState", "Result", "ExecMainStatus", "InvocationID",
     )
     if svc.get("LoadState") != "loaded":
         return None
@@ -88,6 +106,8 @@ def upgrade():
         "result": svc.get("Result", ""),
         "status": svc.get("ExecMainStatus", ""),
         "last": unix(timer.get("LastTriggerUSec", "")),
+        "failed_build": None if svc.get("Result") == "success"
+        else first_failed_build(svc.get("InvocationID")),
     }
 
 
@@ -236,10 +256,12 @@ def render(data, host, now):
     up = data.get("upgrade")
     if up:
         if up["result"] != "success":
+            build = up.get("failed_build")
             issues.append((
                 "🔴",
                 f"`nixos-upgrade` result {up['result']}"
-                f" (exit {up['status']})",
+                f" (exit {up['status']})"
+                + (f", first failed build `{build}`" if build else ""),
             ))
         if up["last"] is None or now - up["last"] > UPGRADE_STALE_H * 3600:
             issues.append((
