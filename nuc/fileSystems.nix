@@ -79,4 +79,7 @@ in
       ];
     };
   };
+
+  # 50 M inodes on a 5400 rpm disk: updatedb ran 20:00 to midnight every evening.
+  services.locate.prunePaths = [ "/mnt/old" ];
 }
