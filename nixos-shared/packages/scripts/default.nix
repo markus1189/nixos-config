@@ -1283,6 +1283,7 @@ rec {
       key,
       url,
       intervalSeconds ? 300,
+      ipv6Only ? false,
     }:
     let
       name = "rsstail-${key}-script";
@@ -1313,6 +1314,10 @@ rec {
           RestartSec = 10;
           Restart = "always";
           StartLimitInterval = 2 * 60;
+        }
+        // lib.optionalAttrs ipv6Only {
+          # rsstail has no -6: without AF_INET its curl falls back to IPv6.
+          RestrictAddressFamilies = "AF_UNIX AF_NETLINK AF_INET6";
         };
 
         Install = {

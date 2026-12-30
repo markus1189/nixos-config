@@ -143,6 +143,8 @@ in
           {
             key = "raptitude";
             url = "https://www.raptitude.com/feed/";
+            # Answers 520 to the IPv4 exit of nuc's VPN since 2026-12-26.
+            ipv6Only = true;
           }
           {
             key = "farnamstreet";
