@@ -33,6 +33,7 @@ IDLE = timedelta(
 ROLLUP_MIN = (
     5  # a day with fewer sessions gets no project/cost/recurring tables
 )
+PRICE_POOL = timedelta(days=30)  # transcripts that prices are fitted to
 ACK = re.compile(
     r"^(ok(ay)?|yes|ja|jo|y|next|weiter|go( on)?|approved?|continue|do it"
     r"|passt|lgtm|works"
@@ -74,16 +75,24 @@ COMMIT_OUT = re.compile(
     r"^\[[^\]\s]+ ([0-9a-f]{7,})\] (.*)$", re.M
 )  # `git commit` stdout; -q prints none
 GIT_COMMIT = re.compile(
-    r"\bgit\b(?:\s+-C\s+(\S+))?[^|;&\n]*?\scommit\b(?![^|;&]*--dry-run)"
+    r"\bgit\b[^|;&\n]*?\scommit\b(?![^|;&]*--dry-run)"
 )
-CD = re.compile(r"(?:^|[;&|(\n]|\b(?:then|do)\b)\s*cd\s+([^\s;&|)]+)")
-SUBJECT = re.compile(
-    r"""\s-[a-zA-Z]*(?:m\s*(?:"\$\(cat <<'?\w+'?\n(?P<h>.*?)\n"""
-    r"""|"(?P<d>(?:[^"\\]|\\.)*)"|'(?P<s>[^']*)')"""
-    r"""|F\s*-\s*<<-?'?\w+'?\n(?P<f>.*?)\n)""",
-    re.S,
+CHDIR = re.compile(
+    r"(?:^|[;&|(\n]|\b(?:then|do)\b)\s*cd\s+(?P<cd>[^\s;&|)]+)"
+    r"|\bgit\b[^|;&\n]*?\s-C\s+(?P<git>\S+)"
 )
+SCRATCH = re.compile(r"^/tmp/claude-\d+/|/\.claude/jobs/")
 ARTIFACT_URL = "https://claude.ai/artifact/"
+PAGES = "mcp__claude-artifacts__"
+PUBLISH = {
+    PAGES + tool
+    for tool in (
+        "publish_files",
+        "publish_version",
+        "edit_version",
+        "create_from_type",
+    )
+}
 DOCS = "mcp__claude_ai_Claude_Docs__"
 # Docs address a doc by its frame slug (a UUID) or by the id in its URL.
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-")
@@ -140,33 +149,26 @@ def prompt_text(raw):
     return oneline(PASTE.sub("[paste] ", txt))
 
 
-def commit_intent(cmd, cwd):
-    """(repo dir, subject) if the shell command runs `git commit`."""
-    m = GIT_COMMIT.search(cmd)
-    if not m:
-        return None
-    repo = cwd
-    for d in [*CD.findall(cmd, 0, m.start()), *([m[1]] if m[1] else [])]:
-        d = re.sub(r"^(~|\$HOME)(?=/|$)", str(Path.home()), d.strip("\"'"))
-        if "$" not in d:  # other variables are unknown here
-            repo = os.path.join(repo, d)
-    sm = SUBJECT.search(cmd, max(m.end() - 7, 0))
-    subject = next(
-        (g for g in (sm.group("h", "d", "s", "f") if sm else ()) if g), ""
-    ).strip()
-    return repo, subject.splitlines()[0] if subject else ""
+def commit_dirs(cmd, cwd):
+    """Where a shell command's `git commit` can have run: the session's dir
+    and every `cd` and `git -C` target."""
+    dirs = [cwd]
+    for m in CHDIR.finditer(cmd):
+        d = (m["cd"] or m["git"]).strip("\"'")
+        d = re.sub(r"^(~|\$HOME)(?=/|$)", str(Path.home()), d)
+        if "$" in d:  # other variables are unknown here
+            continue
+        d = os.path.normpath(os.path.join(cwd, d))
+        dirs.append(d)
+        if m["cd"]:
+            cwd = d
+    return dirs
 
 
-def hash_in_output(out, subject):
-    if m := COMMIT_OUT.search(out):
-        return m[1][:7], m[2]
-    if subject:  # `git commit -q && git log --oneline -1` and friends
-        m = re.search(
-            rf"^([0-9a-f]{{7,40}}) {re.escape(subject[:40])}", out, re.M
-        )
-        if m:
-            return m[1][:7], subject
-    return None
+def unquoted(s):
+    """Shell escapes dropped, so a subject compares equal to its quoted
+    form in a command."""
+    return s.replace("'\\''", "'").replace("\\", "")
 
 
 def parse(path):
@@ -174,6 +176,7 @@ def parse(path):
     s = dict(
         id=path.stem,
         title=None,
+        name=None,
         cwd=None,
         branch=None,
         cost=None,
@@ -186,7 +189,7 @@ def parse(path):
         tools=collections.Counter(),
         usage={},
         ts=[],
-        raw_commits=[],
+        commit_calls=[],
         artifacts={},
         docs={},
         doc_urls={},
@@ -201,6 +204,8 @@ def parse(path):
             s["ts"].append(when(r["timestamp"]))
         if t == "ai-title":
             s["title"] = r.get("aiTitle") or s["title"]
+        elif t == "custom-title":
+            s["name"] = r.get("customTitle") or s["name"]
         elif t == "cost-state":
             s["cost"] = r.get("totalCostUSD", s["cost"])
             s["model_usage"] = r.get("modelUsage") or s["model_usage"]
@@ -231,31 +236,31 @@ def parse(path):
                 )
                 if fp and fp not in s["files"]:
                     s["files"].append(fp)
-                if name == "Bash" and (
-                    ci := commit_intent(
-                        inp.get("command", ""), s["cwd"] or "."
-                    )
+                if name == "Bash" and GIT_COMMIT.search(
+                    cmd := inp.get("command", "")
                 ):
-                    pending[b.get("id")] = ci
-                elif name == "Artifact" or name.startswith(DOCS):
+                    pending[b.get("id")] = dict(
+                        cmd=unquoted(cmd),
+                        dirs=commit_dirs(cmd, s["cwd"] or "."),
+                        start=s["ts"][-1],
+                    )
+                elif (
+                    name == "Artifact"
+                    or name in PUBLISH
+                    or name.startswith(DOCS)
+                ):
                     calls[b.get("id")] = (name, inp)
             elif b.get("type") == "tool_result" and (
                 call := calls.pop(b.get("tool_use_id"), None)
             ):
                 track_artifact(s, *call, b, r)
             elif b.get("type") == "tool_result" and (
-                ci := pending.pop(b.get("tool_use_id"), None)
+                call := pending.pop(b.get("tool_use_id"), None)
             ):
-                hit = hash_in_output(text_of(b.get("content")), ci[1])
-                if hit or ci[1]:
-                    s["raw_commits"].append(
-                        (
-                            hit[0] if hit else None,
-                            hit[1] if hit else ci[1],
-                            ci[0],
-                        )
-                    )
-        if r.get("isMeta"):
+                call |= dict(out=text_of(b.get("content")), end=s["ts"][-1])
+                s["commit_calls"].append(call)
+        # A compaction summary is a user record nobody typed.
+        if r.get("isMeta") or r.get("isCompactSummary"):
             continue
         if t == "user":
             if (p := prompt_text(text_of(content))) is not None:
@@ -267,6 +272,7 @@ def parse(path):
     if not s["ts"] or not s["prompts"]:
         return None
     resolve_docs(s)
+    s["title"] = s["name"] or s["title"]
     s["ts"].sort()
     s["start"] = s["ts"][0]
     gaps = (b - a for a, b in zip(s["ts"], s["ts"][1:]))
@@ -315,6 +321,18 @@ def track_artifact(s, name, inp, result, record):
         a["v"] = tur.get("seq") or a["v"]
         return
     d = docs_result(result.get("content"))
+    if name in PUBLISH:
+        if url := d.get("url"):
+            a = s["artifacts"].setdefault(
+                url, dict(kind="page", url=url, title=None, new=False, v=None)
+            )
+            a["title"] = d.get("title") or a["title"]
+            # The slug names the page to republish, or the type to copy.
+            a["new"] |= name.endswith("create_from_type") or not inp.get(
+                "slug"
+            )
+            a["v"] = d.get("seq") or a["v"]
+        return
     if d.get("verdict") != "allow":
         return
     frame = d.get("frame") or {}
@@ -395,46 +413,89 @@ def toplevel(d):
     return git(d, "rev-parse", "--show-toplevel") or d
 
 
+@functools.cache
+def branch_commits(top, since):
+    """(hash, author time, subject), newest first."""
+    out = git(
+        top,
+        "log",
+        "--branches",
+        "--remotes",
+        f"--since={since}",
+        "--format=%h%x09%at%x09%s",
+    )
+    rows = (line.split("\t", 2) for line in out.splitlines())
+    return [(h, int(at), subject) for h, at, subject in rows]
+
+
+def throwaway(top, h):
+    """A commit in a session's scratch space, where agents try out diffs,
+    is real work only once a hosted remote has it."""
+    return bool(SCRATCH.search(top)) and not (
+        re.search("://|@", git(top, "remote", "get-url", "origin"))
+        and git(top, "branch", "-r", "--contains", h)
+    )
+
+
 def resolve_commits(s):
-    """Hashes as on a branch now: -q commits print none, and a rebase during
-    push rewrites them."""
-    s["commits"], s["unresolved"] = [], 0
+    """The session's commits as on a branch now. Git is asked rather than the
+    output: -q prints no hash, one command can make several commits, and a
+    rebase during push rewrites them. A commit is the session's if it was
+    authored while a `git commit` command ran in that repo, or during the
+    session with its subject in the command. Measured 2026-12-30 on p1's
+    December reflogs: 133 of 143, none claimed by two sessions."""
+    s["commits"] = []
     seen = set()
-    since = f"--since={(s['start'] - IDLE).isoformat()}"
-    for h, subject, repo in s.pop("raw_commits"):
-        top = toplevel(repo)
-        current = (
-            h if h and git(top, "branch", "-a", "--contains", h) else None
-        )
-        if current is None:
-            for line in git(
-                top, "log", "--branches", "--remotes", since, "--format=%h %s"
-            ).splitlines():
-                if line.split(" ", 1)[1:] == [subject]:
-                    current = line.split(" ", 1)[0][:7]
-                    break
-        if current is None and h is None:
-            # The commit failed (hook, nothing staged) or the repo is gone.
-            s["unresolved"] += 1
-            continue
-        if current is None and not git(top, "cat-file", "-t", h):
-            # The command hid where it ran (cd "$dir") or the repo is gone.
-            top = "unknown repo"
-        current = current or h
-        if (top, current) in seen:
-            # A retry after a failed attempt (signing, hook) resolves to the
-            # same commit by subject.
-            continue
-        seen.add((top, current))
-        s["commits"].append(
-            dict(
-                hash=current,
-                subject=subject,
-                repo=top,
-                was=h if h and h != current else None,
-                pushed=pushed(top, current),
+    lo = (s["ts"][0] - IDLE).timestamp()
+    hi = (s["ts"][-1] + IDLE).timestamp()
+
+    def add(top, h, subject, was=None):
+        if (top, h) not in seen and not throwaway(top, h):
+            seen.add((top, h))
+            s["commits"].append(
+                dict(
+                    hash=h,
+                    subject=subject,
+                    repo=top,
+                    was=None if was and h.startswith(was) else was,
+                    pushed=pushed(top, h),
+                )
             )
-        )
+
+    for call in s["commit_calls"]:
+        tops = list(dict.fromkeys(toplevel(d) for d in call["dirs"]))
+        printed = {m[2]: m[1] for m in COMMIT_OUT.finditer(call["out"])}
+        start, end = call["start"].timestamp() - 1, call["end"].timestamp() + 1
+        found = set()
+        for top in tops:
+            # Oldest first, the order they were made in; a rebased copy on
+            # another branch has the same author time and subject.
+            rows = {
+                (at, subject): h
+                for h, at, subject in branch_commits(
+                    top, (s["ts"][0] - IDLE).isoformat()
+                )[::-1]
+            }
+            for (at, subject), h in rows.items():
+                if start <= at <= end or (
+                    lo <= at <= hi and unquoted(subject) in call["cmd"]
+                ):
+                    found.add(subject)
+                    was = printed.get(subject) or logged(call["out"], subject)
+                    add(top, h, subject, was and was[:7])
+        for subject, h in printed.items():
+            if subject in found:
+                continue
+            # On no branch: superseded, or the command hid where it ran
+            # (cd "$dir"), or the repo is gone.
+            has = (top for top in tops if git(top, "cat-file", "-t", h))
+            add(next(has, "unknown repo"), h, subject)
+
+
+def logged(out, subject):
+    """Hash before the subject in `git commit -q && git log --oneline -1`."""
+    m = re.search(rf"^([0-9a-f]{{7,40}}) {re.escape(subject[:40])}", out, re.M)
+    return m and m[1]
 
 
 def pushed(repo, h):
@@ -472,7 +533,9 @@ def estimate_costs(sessions):
     def raw(s):
         per = collections.defaultdict(lambda: np.zeros(4))
         for model, u in s["usage"].values():
-            per[model] += [u.get(f, 0) or 0 for _, f, _ in TOKEN_FIELDS]
+            used = [u.get(f, 0) or 0 for _, f, _ in TOKEN_FIELDS]
+            if any(used):  # an API error is a reply by "<synthetic>"
+                per[model] += used
         if per and all(m in rates for m in per):
             return float(sum(rates[m] @ v for m, v in per.items()))
         return None
@@ -539,6 +602,17 @@ def fmt_cost(s):
     return "$?"
 
 
+def fmt_total(ss):
+    """`~` if part of it is estimated, a trailing `+` if part is missing."""
+    unknown = [s for s in ss if s["cost"] is None]
+    unpriced = [s for s in unknown if s.get("est") is None]
+    if ss and len(unpriced) == len(ss):
+        return "$?"
+    about = "~" if len(unknown) > len(unpriced) else ""
+    short = "+" if unpriced or any(s["agents"] for s in unknown) else ""
+    return f"{about}${total(ss, 'cost'):.2f}{short}"
+
+
 def sentences(text):
     text = re.sub(r"```.*?```", " ", text, flags=re.S)
     text = re.sub(r"^\s*(#+|[-*]|\d+\.|\|.*)\s*", "", text, flags=re.M)
@@ -579,7 +653,8 @@ def file_names(paths):
 
 def trivial(s):
     return (
-        len(s["prompts"]) <= 1
+        not s["headless"]  # writes its report through Bash, unseen here
+        and len(s["prompts"]) <= 1
         and not s["files"]
         and not s["commits"]
         and not s["artifacts"]
@@ -639,17 +714,13 @@ def card(s, w=140):
     if len(steer) > 2:
         steer = [steer[0], f"… {len(steer) - 2} more …", steer[-1]]
     out += [f"  - ↳ {md(cut(p, w - 4))}" for p in steer]
-    for c in s["commits"][-3:]:
+    for c in s["commits"]:
         line = f"- ⎇ `{c['hash']}` {md(cut(c['subject'], w - 11))}"
         if c["was"]:
             line += f" (was `{c['was']}`)"
         if not c["pushed"]:
             line += " **[unpushed]**"
         out.append(line)
-    if len(s["commits"]) > 3:
-        out[-1] += f" (+{len(s['commits']) - 3} earlier)"
-    if s["unresolved"]:
-        out.append(f"- ⎇ {s['unresolved']} commit attempt(s) not found in git")
     arts = list(s["artifacts"].values())
     out += [artifact_line(a, w) for a in arts[:3]]
     if len(arts) > 3:
@@ -668,11 +739,10 @@ def quick(ss):
         name = md(cut(s["title"] or s["prompts"][0], 40))
         if s["project"] != "Stuff (day dir)":
             name += f" ({md(s['project'])})"
-        tag = "⏱ " if s["headless"] else ""
-        return f"{s['start']:%H:%M} {tag}{name} `{s['id'][:8]}` {fmt_cost(s)}"
+        return f"{s['start']:%H:%M} {name} `{s['id'][:8]}` {fmt_cost(s)}"
 
     items = " · ".join(one(s) for s in ss)
-    return f"**Quick** (1 prompt, nothing made): {items}\n"
+    return f"**Quick** (1 prompt, no output seen): {items}\n"
 
 
 LEGEND = """<details><summary>How to read this</summary>
@@ -684,25 +754,25 @@ LEGEND = """<details><summary>How to read this</summary>
   commits is on a local branch but no remote one.
 - The line under it: Claude Code session ID · working dir · active time (gaps
   over 5 min left out) · cost (recorded costs include subagents; `~` =
-  estimated from tokens, `+ subagents` = their share missing) · input tokens
-  and the share read from prompt cache · output tokens · prompts typed ·
-  subagents · artifacts · git branch.
+  estimated from tokens, give or take 40%; `+ subagents` = their share missing;
+  in a total, `+` = the cost of some session or subagent is missing; `$?` = no
+  price known) · input tokens and the share read from prompt cache · output
+  tokens · prompts typed · subagents · artifacts · git branch.
 - ▸ first prompt · ↳ first and last later prompt (acks like "next" left out;
   `[paste]` = pasted text, `[marginal annotations]` = review notes sent from
-  Emacs) · ⎇ commit · ◈ artifact page published or Claude Doc created or
-  edited (new = first version made in this session; `vN` / `rev N` = its
-  version after the session's last change; untitled `Claude Doc` = a doc
-  from an earlier session) · ✎ files edited · ◂ first statement of the last
-  replies (8+ words, no filler like "Done."), left out when there is none.
-- ⎇ `hash` is the commit as on a branch today, `(was …)` when a rebase or
-  amend changed it; `(+N earlier)` = more commits not shown; "commit
-  attempt(s) not found in git" = `git commit` ran but git has no such
-  commit. Git markers reflect git when this file was generated, so they can
+  Emacs) · ⎇ commit · ◈ artifact page published or Claude Doc created or edited
+  (new = first version made in this session; `vN` / `rev N` = its version after
+  the session's last change; untitled `Claude Doc` = a doc from an earlier
+  session) · ✎ files changed with Edit/Write (changes made through Bash are not
+  seen) · ◂ first statement of the last replies (8+ words, no filler like
+  "Done."), left out when there is none.
+- ⎇ `hash` is the commit as on a branch today, `(was …)` when a rebase or amend
+  changed it. Git markers reflect git when this file was generated, so they can
   contradict what a reply said then.
 - `project` = the working dir (`Stuff (day dir)`: a dated
   `~/Stuff/YYYY-MM/DD-host` dir); commits often land in another repo, so
-  **Commits by repo** counts them where they landed. **Quick** = 1 prompt,
-  nothing edited, committed or published.
+  **Commits by repo** counts them where they landed. **Quick** = 1 typed
+  prompt and no Edit/Write, commit or publication seen.
 - **Recurring** = same title (ignoring commit hashes) 2+ times, not counting
   hand-typed Quick sessions. **Tools** = tool calls in the main
   conversations, by Claude Code tool name.
@@ -752,8 +822,8 @@ def rollups(sessions):
         by[s["project"]].append(s)
     for p, ss in sorted(by.items(), key=by_cost):
         active = fmt_min(total(ss, "active"))
-        cost, commits = total(ss, "cost"), total(ss, "commits")
-        row = f"| {md(p)} | {len(ss)} | {active} | ${cost:.2f} | {commits} |"
+        cost, commits = fmt_total(ss), total(ss, "commits")
+        row = f"| {md(p)} | {len(ss)} | {active} | {cost} | {commits} |"
         o.append(row)
     repos = collections.Counter(
         c["repo"] for s in sessions for c in s["commits"]
@@ -761,10 +831,11 @@ def rollups(sessions):
     if repos:
         landed = " · ".join(f"{md(home(r))} {n}" for r, n in by_count(repos))
         o += ["", f"**Commits by repo** (where they landed): {landed}"]
-    o += ["", "## Costliest", ""]
     priced = sorted(
         (s for s in sessions if cost_of(s)), key=lambda s: -cost_of(s)
     )
+    if priced:
+        o += ["", "## Costliest", ""]
     for s in priced[:5]:
         per = cost_of(s) / max(len(s["prompts"]), 1)
         title = md(s["title"] or cut(s["prompts"][0], 60))
@@ -777,7 +848,7 @@ def rollups(sessions):
     o += ["", f"**Tools:** {used}", ""]
     runs = collections.defaultdict(list)
     for s in sessions:
-        if not trivial(s) or s["headless"]:  # 'hi' twice is a test
+        if not trivial(s):  # 'hi' twice is a test
             runs[recurring_key(s)].append(s)
     recurring = sorted(
         ((t, ss) for t, ss in runs.items() if len(ss) >= 2),
@@ -787,8 +858,8 @@ def rollups(sessions):
         o += ["## Recurring", "", "| title | runs | active | cost |"]
         o.append("|---|--:|--:|--:|")
         for t, ss in recurring:
-            active, cost = fmt_min(total(ss, "active")), total(ss, "cost")
-            o.append(f"| {md(t)} | {len(ss)} | {active} | ${cost:.2f} |")
+            active, cost = fmt_min(total(ss, "active")), fmt_total(ss)
+            o.append(f"| {md(t)} | {len(ss)} | {active} | {cost} |")
         o.append("")
     return o
 
@@ -802,7 +873,7 @@ def summary(sessions):
     tok = collections.Counter()
     for s in sessions:
         tok.update(s["tokens"])
-    cost = f"**${total(sessions, 'cost'):.2f}**"
+    cost = f"**{fmt_total(sessions)}**"
     if notes:
         cost += f" ({', '.join(notes)})"
     return " · ".join([
@@ -813,7 +884,7 @@ def summary(sessions):
         f"{total(sessions, 'prompts')} prompts",
         f"{total(sessions, 'commits')} commits",
         f"{total(sessions, 'artifacts')} artifacts",
-        f"{total(sessions, 'files')} files edited",
+        f"{total(sessions, 'files')} files via Edit/Write",
     ])
 
 
@@ -840,16 +911,21 @@ def render(sessions, heading, by_day):
 
 def load(projects, since):
     """Sessions in transcripts modified since `since` (one started then was
-    written since)."""
+    written since), priced; commits are resolved by pick()."""
     out = []
     for p in sorted(projects.glob("*/*.jsonl")):
-        if datetime.fromtimestamp(p.stat().st_mtime).astimezone() < since:
-            continue
-        if s := parse(p):
-            s["mtime"] = datetime.fromtimestamp(p.stat().st_mtime).astimezone()
-            resolve_commits(s)
-            out.append(s)
+        mtime = datetime.fromtimestamp(p.stat().st_mtime).astimezone()
+        if mtime >= since and (s := parse(p)):
+            out.append(s | dict(mtime=mtime))
     estimate_costs(out)
+    return out
+
+
+def pick(sessions, first, last):
+    """The sessions started on these days, with their commits."""
+    out = [s for s in sessions if first <= s["start"].date() <= last]
+    for s in out:
+        resolve_commits(s)
     return out
 
 
@@ -927,18 +1003,16 @@ def main(argv=None):
     )
     a = ap.parse_args(argv)
     today = date.today()
+    pool = midnight(today) - PRICE_POOL
     if a.write:
         if not a.host:
             ap.error("--write needs --host")
-        sessions = load(a.projects, midnight(today - timedelta(days=1)))
+        sessions = load(a.projects, pool)
         days = days_to_write(sessions, today)
-        sessions = (
-            load(a.projects, midnight(min(days)))
-            if min(days) < today - timedelta(days=1)
-            else sessions
-        )
+        if midnight(min(days)) < pool:
+            sessions = load(a.projects, midnight(min(days)))
         for d in sorted(days):
-            mine = [s for s in sessions if s["start"].date() == d]
+            mine = pick(sessions, d, d)
             print(
                 f"{d}: {write_day(a.stuff, a.host, d, mine)}"
                 f" ({len(mine)} sessions)",
@@ -947,11 +1021,9 @@ def main(argv=None):
         return
     first = today - timedelta(days=a.days - 1) if a.days else a.date or today
     last = today if a.days else first
-    sessions = [
-        s
-        for s in load(a.projects, midnight(first))
-        if first <= s["start"].date() <= last
-    ]
+    sessions = pick(
+        load(a.projects, min(pool, midnight(first))), first, last
+    )
     heading = f"Claude Code sessions {first:%Y-%m-%d}" + (
         f" – {last:%Y-%m-%d}" if last != first else f" {first:%a}"
     )

@@ -186,6 +186,10 @@ def parsed(tmp_path, t):
     return s
 
 
+def loaded(projects):
+    return sd.pick(sd.load(projects, T0), date.min, date.max)
+
+
 def test_prompts_skip_setup_acks_and_injected_context(tmp_path):
     t = (
         Transcript()
@@ -280,6 +284,52 @@ def test_headless_only_from_bg_session(tmp_path):
     ]
 
 
+def test_scheduled_agent_gets_a_card_under_its_name(tmp_path):
+    projects = tmp_path / "projects"
+    Transcript().user(0, "Triage the findings…", sessionKind="bg").reply(
+        1, "Done."
+    ).raw(type="custom-title", customTitle="scheduled-agent-triage").raw(
+        type="ai-title", aiTitle="Some title"
+    ).save(projects)
+    out = sd.render(loaded(projects), "day", by_day=False)
+    assert "· ⏱ scheduled-agent-triage\n" in out and "**Quick** (" not in out
+
+
+def test_compaction_summary_is_no_prompt(tmp_path):
+    t = (
+        Transcript()
+        .user(0, "q")
+        .reply(1, "a")
+        .user(2, "This session is being continued…", isCompactSummary=True)
+    )
+    s = parsed(tmp_path, t)
+    assert s["prompts"] == ["q"] and sd.state(s) == []
+
+
+def test_missing_costs_priced_from_the_pool_and_totals_marked():
+    use = dict(input_tokens=1_000_000, output_tokens=0)
+    api_error = ("<synthetic>", dict(input_tokens=0, output_tokens=0))
+
+    def session(model, cost=None, agents=0):
+        mu = {model: dict(inputTokens=1_000_000, costUSD=cost)}
+        return dict(
+            cost=cost,
+            model_usage=mu if cost else None,
+            usage={"a": (model, use), "b": api_error},
+            agents=agents,
+        )
+
+    paid = [session("m", 5.0) for _ in range(8)]
+    plain, parent, alien = session("m"), session("m", agents=2), session("z")
+    sd.estimate_costs([*paid, plain, parent, alien])
+    assert plain["est"] == pytest.approx(5) and "est" not in alien
+    assert sd.fmt_total(paid[:1]) == "$5.00"
+    assert sd.fmt_total([paid[0], plain]) == "~$10.00"
+    assert sd.fmt_total([plain, parent]) == "~$10.00+"
+    assert sd.fmt_total([paid[0], alien]) == "$5.00+"
+    assert sd.fmt_total([alien]) == "$?"
+
+
 def test_quiet_commit_resolved_from_log_line_and_unpushed(tmp_path, repo):
     (repo / "b").write_text("b")
     git(repo, "add", "b")
@@ -342,14 +392,76 @@ def test_rebased_commit_shows_current_hash(tmp_path, repo):
     assert (c["hash"], c["was"]) == (new, old)
 
 
-def test_failed_commit_is_counted_not_listed(tmp_path, repo):
+def test_failed_commit_leaves_no_trace(tmp_path, repo):
     t = (
         Transcript(cwd=str(repo))
         .user(0, "go")
         .bash(1, 'git commit -m "never made"', "nothing to commit")
     )
     s = parsed(tmp_path, t)
-    assert s["commits"] == [] and s["unresolved"] == 1
+    assert s["commits"] == [] and "⎇" not in sd.card(s)
+
+
+def commit_at(repo, name, subject, minute):
+    """A commit made `minute` minutes into the transcript; its short hash."""
+    (repo / name).write_text(name)
+    git(repo, "add", name)
+    when = (T0 + timedelta(minutes=minute)).isoformat()
+    git(repo, "commit", "-qm", subject, "--date", when)
+    return git(repo, "rev-parse", "--short=7", "HEAD")
+
+
+def test_every_commit_of_one_command_is_listed(tmp_path, repo):
+    names = ["one", "two", "three", "four", "five"]
+    hashes = [commit_at(repo, n, f"add {n}", 1) for n in names]
+    loop = 'c(){ git commit -qm "$1"; }\n' + "\n".join(
+        f'c "add {n}"' for n in names
+    )
+    t = Transcript(cwd=str(repo)).user(0, "go").bash(1, loop, "")
+    s = parsed(tmp_path, t)
+    assert [c["hash"] for c in s["commits"]] == hashes
+    assert all(f"`{h}`" in sd.card(s) for h in hashes)
+
+
+def test_scratch_commit_listed_once_a_hosted_remote_has_it(
+    tmp_path, repo, monkeypatch
+):
+    h = commit_at(repo, "b", "try it", 1)
+    t = Transcript(cwd=str(repo)).user(0, "go")
+    t.bash(1, "git commit -m 'try it'", f"[main {h}] try it")
+    monkeypatch.setattr(sd, "SCRATCH", sd.re.compile("/work$"))
+
+    def listed():
+        return [c["hash"] for c in parsed(tmp_path, t)["commits"]]
+
+    remote = git(repo, "remote", "get-url", "origin")
+    git(repo, "remote", "set-url", "origin", "git@example.org:x/y")
+    assert listed() == []
+    git(repo, "remote", "set-url", "origin", remote)
+    git(repo, "push", "-q", "origin", "main")
+    assert listed() == []
+    git(repo, "remote", "set-url", "origin", "git@example.org:x/y")
+    assert listed() == [h]
+
+
+def test_commit_with_unreadable_subject_found_by_time(tmp_path, repo):
+    h = commit_at(repo, "g", 'say "hi"', 20)
+    other = commit_at(repo, "o", "made by someone else", 40)
+    t = (
+        Transcript(cwd=str(repo))
+        .user(0, "go")
+        .bash(20, 'git commit -qm "$MSG"', "")
+        .reply(60, "ok")
+    )
+    got = [c["hash"] for c in parsed(tmp_path, t)["commits"]]
+    assert got == [h] and other not in got
+
+
+def test_quoted_subject_matches_its_shell_form(tmp_path, repo):
+    h = commit_at(repo, "q", 'drop `x`, say "hi"', 3)
+    cmd = 'git commit -qm "drop \\`x\\`, say \\"hi\\""'
+    t = Transcript(cwd=str(repo)).user(0, "go").bash(1, cmd, "")
+    assert [c["hash"] for c in parsed(tmp_path, t)["commits"]] == [h]
 
 
 @pytest.mark.parametrize(
@@ -398,7 +510,7 @@ def test_retried_commit_listed_once(tmp_path, repo):
         .bash(2, 'git commit -qm "add e"', "")
     )
     s = parsed(tmp_path, t)
-    assert [c["hash"] for c in s["commits"]] == [h] and s["unresolved"] == 0
+    assert [c["hash"] for c in s["commits"]] == [h]
 
 
 def test_closing_skips_filler(tmp_path):
@@ -435,10 +547,10 @@ def test_trivial_sessions_fold_into_quick_line(tmp_path):
         projects, "b" * 8 + "-0000-0000-0000-000000000000"
     )
     out = sd.render(
-        sd.load(projects, T0 - timedelta(days=365)), "day", by_day=False
+        loaded(projects), "day", by_day=False
     )
     assert (
-        "**Quick** (1 prompt, nothing made): " in out and "`aaaaaaaa`" in out
+        "**Quick** (1 prompt, no output seen): " in out and "`aaaaaaaa`" in out
     )
     assert out.count("\n### ") == 1 and "✎ f.py" in out
 
@@ -446,7 +558,7 @@ def test_trivial_sessions_fold_into_quick_line(tmp_path):
 def test_write_day_only_on_change_and_never_creates_day_dirs(tmp_path):
     projects, stuff = tmp_path / "projects", tmp_path / "stuff"
     Transcript().user(0, "q").reply(1, "a").save(projects)
-    sessions = sd.load(projects, T0 - timedelta(days=365))
+    sessions = loaded(projects)
     d = sessions[0]["start"].date()
     assert sd.write_day(stuff, "h", d, sessions) == "no dir"
     day_dir = stuff / f"{d:%Y-%m}" / f"{d:%d}-h"
@@ -593,6 +705,25 @@ def test_docs_created_edited_and_resolved_by_any_frame(tmp_path):
     )
 
 
+def test_pages_published_through_the_artifacts_server(tmp_path):
+    def call(t, minute, tool, inp, **result):
+        text = json.dumps(dict(slug=U1, **result))
+        t.tool(minute, sd.PAGES + tool, inp, [dict(type="text", text=text)])
+
+    t = Transcript().user(0, "publish")
+    call(t, 1, "guide", dict(topic="pages"), url=A + "No")
+    call(t, 2, "publish_files", dict(title="P"), url=A + "P", title="P", seq=1)
+    call(t, 3, "publish_files", dict(slug=U1), url=A + "P", title=None, seq=2)
+    call(t, 4, "edit_version", dict(slug=U2), url=A + "Q", title="Q", seq=9)
+    call(t, 5, "create_from_type", dict(slug=U3), url=A + "D", title="D")
+    lines = [x for x in sd.card(parsed(tmp_path, t)).splitlines() if "◈" in x]
+    assert lines == [
+        f"- ◈ [P]({A}P) new · v2",
+        f"- ◈ [Q]({A}Q) updated · v9",
+        f"- ◈ [D]({A}D) new",
+    ]
+
+
 def test_one_prompt_that_publishes_gets_a_card(tmp_path):
     projects = tmp_path / "projects"
     Transcript().user(0, "tier list page").tool(
@@ -603,7 +734,7 @@ def test_one_prompt_that_publishes_gets_a_card(tmp_path):
         page(A + "Tier", title="Tiers", updated=False, seq=1),
     ).save(projects)
     out = sd.render(
-        sd.load(projects, T0 - timedelta(days=365)), "day", by_day=False
+        loaded(projects), "day", by_day=False
     )
     assert "**Quick** (" not in out and out.count("\n### ") == 1
     assert "1 artifacts" in out and f"[Tiers]({A}Tier) new · v1" in out
