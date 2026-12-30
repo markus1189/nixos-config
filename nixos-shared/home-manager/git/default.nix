@@ -46,7 +46,7 @@ let
     .metals
     .aider*
     .claude
-    CLAUDE.md
+    CLAUDE.local.md
     .worktrees
     .plan
   '';
