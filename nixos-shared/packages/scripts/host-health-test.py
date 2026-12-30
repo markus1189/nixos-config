@@ -59,6 +59,22 @@ def test_each_problem_becomes_an_issue():
     assert "memory pressure" in out
 
 
+def test_ssh_agent_without_keys_is_an_issue_only_where_asked(monkeypatch):
+    class P:
+        returncode, stderr = 1, ""
+
+    monkeypatch.setattr(hh.subprocess, "run", lambda *a, **k: P)
+    monkeypatch.delenv("SSH_AUTH_SOCK", raising=False)
+    assert hh.ssh_agent() is None
+    monkeypatch.setenv("SSH_AUTH_SOCK", "/x")
+    d = clean()
+    d["ssh_agent"] = hh.ssh_agent()
+    assert "🟠 ssh-agent holds no key" in hh.render(d, "h", NOW)
+    P.returncode = 0
+    d["ssh_agent"] = hh.ssh_agent()
+    assert "✅ No issues." in hh.render(d, "h", NOW)
+
+
 def test_failed_upgrade_names_the_first_failed_build():
     d = clean()
     d["upgrade"] = {"result": "exit-code", "status": "1", "last": NOW}

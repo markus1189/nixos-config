@@ -1604,9 +1604,10 @@ rec {
   # Hourly by the host-health user timer (../../home-manager/stuff); the suite is
   # checks.host-health.
   hostHealth = writers.writePython3Bin "host-health" { } (
-    builtins.replaceStrings [ ''"@systemd@"'' ] [ ''"${systemd}/bin"'' ] (
-      builtins.readFile ./host-health.py
-    )
+    builtins.replaceStrings
+      [ ''"@systemd@"'' ''"@openssh@"'' ]
+      [ ''"${systemd}/bin"'' ''"${openssh}/bin"'' ]
+      (builtins.readFile ./host-health.py)
   );
 
   # Kagi search from the shell. Session link first (covered by the subscription), the paid

@@ -27,6 +27,10 @@ if SYSTEMD_BIN.startswith("@"):
 else:
     SYSTEMCTL = f"{SYSTEMD_BIN}/systemctl"
     JOURNALCTL = f"{SYSTEMD_BIN}/journalctl"
+OPENSSH_BIN = "@openssh@"
+SSH_ADD = (
+    "ssh-add" if OPENSSH_BIN.startswith("@") else f"{OPENSSH_BIN}/ssh-add"
+)
 
 FILE_NAME = "autogen-host-health.md"
 MOUNTS = ["/", "/nix", "/home", "/boot"]
@@ -109,6 +113,18 @@ def upgrade():
         "failed_build": None if svc.get("Result") == "success"
         else first_failed_build(svc.get("InvocationID")),
     }
+
+
+def ssh_agent():
+    """Only where the unit sets SSH_AUTH_SOCK: nuc's agent is always empty."""
+    if not os.environ.get("SSH_AUTH_SOCK"):
+        return None
+    p = subprocess.run(
+        [SSH_ADD, "-l"], capture_output=True, text=True, timeout=30
+    )
+    if p.returncode not in (0, 1):  # 1: agent runs but holds no key
+        raise RuntimeError(p.stderr.strip())
+    return {"empty": p.returncode == 1}
 
 
 def overdue_timers():
@@ -219,6 +235,7 @@ def facts():
 COLLECTORS = {
     "failed": failed_units,
     "upgrade": upgrade,
+    "ssh_agent": ssh_agent,
     "timers": overdue_timers,
     "journal": journal_errors,
     "disks": disks,
@@ -267,6 +284,11 @@ def render(data, host, now):
             issues.append((
                 "🟠", f"`nixos-upgrade.timer` last fired {ago(up['last'], now)}"
             ))
+    if (data.get("ssh_agent") or {}).get("empty"):
+        issues.append((
+            "🟠", "ssh-agent holds no key: atuin-sync and git over ssh fail"
+            " until `ssh-add`",
+        ))
     for t in data.get("timers") or []:
         issues.append((
             "🟠",
