@@ -54,6 +54,7 @@ For non-trivial generations (text in images, multi-image composition, photoreali
 
 - `pass api/openrouter/image-editing returned empty` — entry missing in the user's password store.
 - `API error: ...` — surfaced from OpenRouter (rate limit, model unavailable, content policy). Report it verbatim.
-- `No image returned` — model produced text only (e.g. refused). Show the response if helpful.
+- `"code": 402` in the error or response body — the OpenRouter balance is too low, and nothing was generated. The user has to top up; don't retry. OpenRouter can refuse while the balance still covers the per-image cost, so run one image before a batch.
+- `No image returned` without an error body — model produced text only (e.g. refused). Show the response if helpful.
 
 **Script Execution:** Invoke scripts by absolute path, resolving `./scripts/` against this SKILL.md's directory. All scripts use Nix shebangs so no manual dependency installation is required.
