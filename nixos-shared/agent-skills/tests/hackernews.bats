@@ -356,3 +356,40 @@ thread_fixture() {
     assert_output "appended 2 sections to $BATS_TEST_TMPDIR/daily.md
 "$'\n## A [1]\n### Card\ncard\n### Leads\n- lead\n### Cited Papers & Research\n- paper\n\n## x: y: lead chase [1]\n### Card\nverdict\n### Corrections to the lead\n- fix'
 }
+
+@test "dive-prompt: --collect prints each theme's first comment and every ⭐ one" {
+    mkdir -p "$BATS_TEST_TMPDIR/dives"
+    printf '# daily\n## Check 1\n' > "$BATS_TEST_TMPDIR/daily.md"
+    cat > "$BATS_TEST_TMPDIR/dives/1.out.md" <<'EOF'
+## A [1]
+
+### Discussion
+
+- 🔴 Theme · dominant
+
+#### 🔴 Theme · dominant
+
+- first: point
+  https://example.com/1
+  - reply: dropped
+- second: dropped
+  - ⭐ nested: kept
+    https://example.com/2
+- ⭐ star: kept
+  > quote
+  - detail: kept
+- Unanswered: dropped
+
+#### 🟢 Other · minor
+
+- other: point
+
+### Article
+
+- dropped
+EOF
+    run dive --collect "$BATS_TEST_TMPDIR/daily.md" 1
+    assert_success
+    assert_output "appended 1 sections to $BATS_TEST_TMPDIR/daily.md
+"$'\n## A [1]\n### Discussion\n#### 🔴 Theme · dominant\n- first: point\n  https://example.com/1\n  - ⭐ nested: kept\n    https://example.com/2\n- ⭐ star: kept\n  > quote\n  - detail: kept\n#### 🟢 Other · minor\n- other: point'
+}
