@@ -50,6 +50,15 @@ key_curl() {
     printf 'url = "%s"\n' "${url//\"/\\\"}" | curl -K - "$@"
 }
 
+# Indexers put the key into the links they answer with (NZBgeek and Treasure
+# Maps do); mask it, or it ends up in agent transcripts. Byte-wise: NFOs are
+# often CP437, not UTF-8.
+redact() {
+    local LC_ALL=C body
+    body=$(cat)
+    printf '%s\n' "${body//"$API_KEY"/REDACTED}"
+}
+
 # Percent-encode as UTF-8 (a per-character printf encodes "ü" as the Latin-1
 # code point %fc, which indexers reject or mismatch)
 urlencode() {
@@ -159,7 +168,7 @@ api() {
     fi
     ensure_key
     local body
-    body=$(key_curl "${params}&o=json" -sS --max-time 30) \
+    body=$(key_curl "${params}&o=json" -sS --max-time 30 | redact) \
         || die "$INDEXER: request failed"
     if [[ "$body" == *"<rss"* ]] && ! jq empty 2>/dev/null <<< "$body"; then
         body=$(xml_to_json <<< "$body") || die "$INDEXER: unparseable XML response"
@@ -294,8 +303,16 @@ details() {
 # Get NFO for a specific NZB (raw text, not JSON)
 nfo() {
     ensure_key
-    key_curl "t=getnfo&id=$1&raw=1" -sSf --max-time 30 \
+    local body
+    body=$(key_curl "t=getnfo&id=$1&raw=1" -sSf --max-time 30 | redact) \
         || die "$INDEXER: no NFO for $1"
+    # A missing NFO is XML under HTTP 200: a bare <error>, or (NZBgeek) the
+    # general feed with the error after it.
+    if [[ "$body" =~ ^[[:space:]]*\<(\?xml|rss|error) ]]; then
+        [[ "$body" != *"<error"* ]] || check_response "$body"
+        die "$INDEXER: no NFO for $1"
+    fi
+    printf '%s\n' "$body"
 }
 
 # download GUID [OUTPUT]  (default: $NZB_DIR/GUID.nzb) — prints the path
@@ -314,7 +331,7 @@ download() {
         || { rm -f "$output"; die "$INDEXER: download of $guid failed"; }
     if ! grep -q '<nzb' "$output"; then
         local body
-        body=$(head -c 400 "$output")
+        body=$(head -c 400 "$output" | redact)
         rm -f "$output"
         check_response "$body"
         die "$INDEXER: $guid did not return an NZB: ${body:0:200}"
@@ -382,10 +399,8 @@ cartlist() {
     fi
     ensure_key
     local url="${BASE_URL%/api}/rss?t=-2&r=${API_KEY}" body
-    body=$(printf 'url = "%s"\n' "$url" | curl -K - -sS --max-time 30) \
+    body=$(printf 'url = "%s"\n' "$url" | curl -K - -sS --max-time 30 | redact) \
         || die "$INDEXER: request failed"
-    # The feed echoes its own URL, key included, in atom:link.
-    body=${body//"$API_KEY"/REDACTED}
     body=$(xml_to_json <<< "$body") || die "$INDEXER: unparseable XML response"
     check_response "$body"
     normalize_response <<< "$body"
@@ -398,7 +413,7 @@ caps() {
     ensure_key
     out=$(api "t=caps")
     if [[ "$out" == "null" ]]; then
-        key_curl "t=caps" -sS --max-time 30
+        key_curl "t=caps" -sS --max-time 30 | redact
     else
         echo "$out"
     fi

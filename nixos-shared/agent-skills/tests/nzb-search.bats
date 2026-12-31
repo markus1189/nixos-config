@@ -200,6 +200,38 @@ answer() { # answer HOST FIXTURE
     assert_output "Error: nzbfinder: Request limit reached"
 }
 
+# --- details and nfo ----------------------------------------------------------
+
+@test "details masks the API key in the indexer's links" {
+    sed 's|aaa111.nzb|aaa111?r=testkey\&amp;apikey=testkey|' "$FIX/treasuremaps.json" \
+        > "$FAKE_CURL_DIR/treasure-maps.com"
+    run nzb details aaa111
+    assert_success
+    assert_output --partial "r=REDACTED&amp;apikey=REDACTED"
+    refute_output --partial testkey
+}
+
+@test "nfo prints the text, key masked" {
+    printf 'Release notes\nhttps://x.example/?r=testkey\n' > "$FAKE_CURL_DIR/treasure-maps.com"
+    run nzb nfo aaa111
+    assert_success
+    assert_output $'Release notes\nhttps://x.example/?r=REDACTED'
+}
+
+@test "nfo fails on an XML error, also behind NZBgeek's feed" {
+    printf '<?xml version="1.0"?>\n<error code="300" description="No such item"/>\n' \
+        > "$FAKE_CURL_DIR/treasure-maps.com"
+    run nzb nfo aaa111
+    assert_failure
+    assert_output "Error: treasuremaps: No such item"
+
+    printf '<?xml version="1.0"?><rss><channel><item><link>u?apikey=testkey</link></item></channel></rss><error code="300" description="No such item"/>' \
+        > "$FAKE_CURL_DIR/api.nzbgeek.info"
+    run nzb @nzbgeek nfo aaa111
+    assert_failure
+    assert_output "Error: nzbgeek: No such item"
+}
+
 # --- download ----------------------------------------------------------------
 
 @test "download defaults to NZB_DIR/GUID.nzb" {
