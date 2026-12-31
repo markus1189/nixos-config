@@ -1,7 +1,8 @@
 # Global Coding Agent Instructions
 
-Rules carry a handle `SECTION/word`. When a rule decides what you do or
-don't do, name its handle (`VERIFY/trace`).
+Rules carry a handle `SECTION/word`. When a rule decides what you do
+or don't do, name its handle (`VERIFY/trace`). This is used to watch
+for useful rules, if you fail to mention them, they will get deleted.
 
 ## Output Guides `OUT`
 
