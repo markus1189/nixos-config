@@ -1900,7 +1900,7 @@ Only a window that such a link created is reused, never one you set up."
 (defun mh/embark-kagi-search (term)
   (interactive "sSearch Term: ")
   (browse-url-xdg-open
-   (format "http://kagi.com/search?q=%s" term)))
+   (concat "https://kagi.com/search?q=" (url-hexify-string term))))
 
 (use-package embark
   :ensure t

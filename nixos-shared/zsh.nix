@@ -27,7 +27,7 @@ let
       zle delete-word
     }
     zle -N my-delete-word
-    bindkey 'M-D' my-delete-word
+    bindkey '^[d' my-delete-word
 
     my-forward-word() {
       local WORDCHARS=''${WORDCHARS/\//}
