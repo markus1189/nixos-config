@@ -64,9 +64,10 @@ def test_ssh_agent_without_keys_is_an_issue_only_where_asked(monkeypatch):
         returncode, stderr = 1, ""
 
     monkeypatch.setattr(hh.subprocess, "run", lambda *a, **k: P)
-    monkeypatch.delenv("SSH_AUTH_SOCK", raising=False)
-    assert hh.ssh_agent() is None
     monkeypatch.setenv("SSH_AUTH_SOCK", "/x")
+    monkeypatch.delenv("HOST_HEALTH_SSH_AGENT", raising=False)
+    assert hh.ssh_agent() is None
+    monkeypatch.setenv("HOST_HEALTH_SSH_AGENT", "1")
     d = clean()
     d["ssh_agent"] = hh.ssh_agent()
     assert "🟠 ssh-agent holds no key" in hh.render(d, "h", NOW)

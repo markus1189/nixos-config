@@ -76,7 +76,10 @@ in
   };
 
   # Makes host-health report an agent without keys: the sync above only skips.
-  systemd.user.services.host-health.Service.Environment = [ "SSH_AUTH_SOCK=%t/ssh-agent" ];
+  systemd.user.services.host-health.Service.Environment = [
+    "SSH_AUTH_SOCK=%t/ssh-agent"
+    "HOST_HEALTH_SSH_AGENT=1"
+  ];
 
   systemd.user.timers.atuin-sync = {
     Unit.Description = "Periodic SSH-tunneled atuin sync";

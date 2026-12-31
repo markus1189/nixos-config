@@ -116,8 +116,9 @@ def upgrade():
 
 
 def ssh_agent():
-    """Only where the unit sets SSH_AUTH_SOCK: nuc's agent is always empty."""
-    if not os.environ.get("SSH_AUTH_SOCK"):
+    """Opt-in: nuc's agent is always empty, and a desktop login puts
+    SSH_AUTH_SOCK into every user unit, so that one can't be the switch."""
+    if not os.environ.get("HOST_HEALTH_SSH_AGENT"):
         return None
     p = subprocess.run(
         [SSH_ADD, "-l"], capture_output=True, text=True, timeout=30
