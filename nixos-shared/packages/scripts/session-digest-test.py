@@ -498,6 +498,23 @@ def test_commit_in_unknown_repo_is_not_booked_to_the_cwd(tmp_path, repo):
     assert (c["hash"], c["repo"]) == ("abcdef1", "unknown repo")
 
 
+def test_commit_from_a_removed_worktree_found_in_the_sessions_repo(
+    tmp_path, repo
+):
+    first = commit_at(repo, "m", "on main", 1)
+    merged = commit_at(repo, "w", "in a worktree", 5)
+    other = commit_at(repo, "z", "made by someone else", 5)
+    t = (
+        Transcript(cwd=str(tmp_path))
+        .user(0, "go")
+        .bash(1, f"cd {repo} && git commit -qm 'on main'", "")
+        .bash(5, "cd $W/wt && git commit -qm 'in a worktree'", "")
+        .reply(9, "ok")
+    )
+    got = [c["hash"] for c in parsed(tmp_path, t)["commits"]]
+    assert got == [first, merged] and other not in got
+
+
 def test_retried_commit_listed_once(tmp_path, repo):
     (repo / "e").write_text("e")
     git(repo, "add", "e")

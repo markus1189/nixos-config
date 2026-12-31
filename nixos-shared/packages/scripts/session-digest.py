@@ -462,6 +462,11 @@ def resolve_commits(s):
                 )
             )
 
+    session_tops = list(
+        dict.fromkeys(
+            toplevel(d) for c in s["commit_calls"] for d in c["dirs"]
+        )
+    )
     for call in s["commit_calls"]:
         tops = list(dict.fromkeys(toplevel(d) for d in call["dirs"]))
         printed = {m[2]: m[1] for m in COMMIT_OUT.finditer(call["out"])}
@@ -483,6 +488,15 @@ def resolve_commits(s):
                     found.add(subject)
                     was = printed.get(subject) or logged(call["out"], subject)
                     add(top, h, subject, was and was[:7])
+        if not found:
+            # Made in a worktree that is gone or whose path was a variable,
+            # then merged: look in the session's other repos.
+            since = (s["ts"][0] - IDLE).isoformat()
+            for top in session_tops:
+                for h, at, subject in branch_commits(top, since)[::-1]:
+                    if start <= at <= end and unquoted(subject) in call["cmd"]:
+                        found.add(subject)
+                        add(top, h, subject)
         for subject, h in printed.items():
             if subject in found:
                 continue
