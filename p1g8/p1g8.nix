@@ -151,6 +151,9 @@
         TIMELINE_LIMIT_HOURLY = 6;
         TIMELINE_LIMIT_DAILY = 7;
         TIMELINE_LIMIT_WEEKLY = 4;
+        # both default to 10, pinning deleted data for months
+        TIMELINE_LIMIT_MONTHLY = 0;
+        TIMELINE_LIMIT_YEARLY = 0;
         # boot snapshots use the `number` algorithm, which TIMELINE_CLEANUP ignores
         NUMBER_CLEANUP = true;
         NUMBER_LIMIT = 10;
@@ -162,8 +165,22 @@
         TIMELINE_LIMIT_HOURLY = 6;
         TIMELINE_LIMIT_DAILY = 7;
         TIMELINE_LIMIT_WEEKLY = 4;
+        TIMELINE_LIMIT_MONTHLY = 0;
+        TIMELINE_LIMIT_YEARLY = 0;
       };
     };
+  };
+  # The module's OnUnitActiveSec=1d does not count time in suspend, so
+  # cleanup ran up to 5 days apart.
+  systemd.timers.snapper-cleanup.timerConfig = lib.mkForce {
+    OnCalendar = "daily";
+    Persistent = true;
+  };
+  # Without both, every `nh os switch` takes a "boot" snapshot: the inactive
+  # oneshot is started again, or restarted when a nixpkgs bump changes it.
+  systemd.services.snapper-boot = {
+    restartIfChanged = false;
+    serviceConfig.RemainAfterExit = true;
   };
   # Snapper silently no-ops if the .snapshots dirs are missing.
   # disko creates the SUBVOLUMES; these tmpfiles rules create the
