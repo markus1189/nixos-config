@@ -46,10 +46,13 @@ import XMonad
     doIgnore,
     doShift,
     focus,
+    getDirectories,
+    launch,
     mod1Mask,
     mod4Mask,
     queryTree,
     resource,
+    restart,
     runQuery,
     sendMessage,
     shiftMask,
@@ -97,7 +100,6 @@ import XMonad
     xK_u,
     xK_w,
     xK_x,
-    xmonad,
     (-->),
     (.|.),
     (=?),
@@ -441,6 +443,7 @@ myKeys =
     ((myModShift, xK_BackSpace), clearUrgents),
     ((myModShift, xK_l), scratchTermLower),
     ((myModShift, xK_o), scratchTermRight),
+    ((myModKey, xK_q), restart "xmonad" True),
     ((myModShift, xK_q), kill1),
     ((myModShift, xK_t), withFocused $ windows . W.sink),
     ((myModShift, xK_u), scratchTermUpper),
@@ -810,8 +813,11 @@ myStatusBars =
     <> statusBarGeneric "@xmobar@/bin/xmobar @xmobarUpper@" mempty
 
 main :: IO ()
+-- launch, not xmonad: the latter execs whatever was last compiled in
+-- ~/.xmonad, which a rebuild does not update. It ignores arguments, so
+-- `xmonad --restart` is gone; mod-q and xmonadReset restart from PATH.
 main =
-  xmonad . withSB myStatusBars $
+  (\conf -> getDirectories >>= launch conf) . withSB myStatusBars $
     setEwmhActivateHook doAskUrgent . ewmhFullscreen . ewmh $
       docks $
         withUrgencyHookC NoUrgencyHook (def {suppressWhen = Focused}) $

@@ -219,6 +219,7 @@
         xmonad = {
           enable = true;
           enableContribAndExtras = true;
+          config = pkgs.myConfigFiles.xmonad;
         };
       };
 
