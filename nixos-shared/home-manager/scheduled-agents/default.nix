@@ -65,7 +65,9 @@ let
         If it has items for me to decide, end it with: "Reply `step` to
         go through the N open items one by one." On `step`: one item per
         message (the diff or draft itself, why it was raised, your take),
-        wait for my answer, log it in today's report-resolutions.md.
+        wait for my answer, log it in today's report-resolutions.md as
+        applied, killed, snoozed until <date or event>, ignored once, or
+        in my own words if none fits. I pass over an item: ask which.
       '';
     in
     {
