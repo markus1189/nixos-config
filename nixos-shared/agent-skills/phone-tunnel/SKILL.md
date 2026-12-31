@@ -23,6 +23,13 @@ SSH runs from Termux straight to this host's sshd. Background and evidence:
 
 ## Session
 
+For a gpg unlock, first test what is locked; rc 0 → don't open the tunnel. Not with `keyinfo`:
+it shows the signing key as uncached even while signing works.
+```bash
+echo test | gpg --pinentry-mode error --clearsign >/dev/null                             # signing
+gpg --pinentry-mode error -d ~/.password-store/api/pocketcasts/user.gpg >/dev/null       # pass
+```
+
 1. `phone-tunnel start [LIMIT]` (default `10m`, timeout(1) syntax). Prints `open: <alias>:4241`
    and sends a Telegram notice. Tell the user it is open and until when.
 2. Run `phone-tunnel wait` in the background. The tunnel closes itself when the first session
@@ -31,15 +38,13 @@ SSH runs from Termux straight to this host's sshd. Background and evidence:
    session) and a `gpg:` line (keys cached since `start`). Report the three as they are; don't
    ask the user to say "done".
 3. `sudo: none` or `gpg: no change` is not a failure.
-   Closing keeps a cached key (gpg-agent's TTLs expire it). Only when `gpg:` shows a newly
-   cached key, say once, in that report, that desktop pinentry needs
-   `gpg-connect-agent updatestartuptty /bye` there; never repeat it.
+   Closing keeps a cached key (gpg-agent's TTLs expire it).
 
-Without the shortcut, the user runs in the Termux shell, then exits:
+Without the shortcut, the user runs in Termux (`$HOST`: the `Host` from `termux-config`):
 ```bash
-export GPG_TTY=$(tty); gpg-connect-agent updatestartuptty /bye
-echo test | gpg --clearsign >/dev/null
+ssh -t $HOST 'gpg --pinentry-mode loopback -d ~/.password-store/api/pocketcasts/user.gpg >/dev/null && echo unlocked'
 ```
+It unlocks signing too. Without loopback the prompt can open on the desktop instead.
 
 ## Trouble
 
