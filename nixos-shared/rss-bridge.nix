@@ -24,6 +24,10 @@ in
       autoStart = true;
       image = "docker.io/rssbridge/rss-bridge:${imageTag}";
       ports = [ "127.0.0.1:9998:80" ];
+      extraOptions = [
+        "--retry=12"
+        "--retry-delay=5s"
+      ];
     };
   };
 }
