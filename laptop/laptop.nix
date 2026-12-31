@@ -293,7 +293,15 @@
         ubuntu-classic
         unifont
       ]
-      ++ builtins.filter pkgs.lib.attrsets.isDerivation (builtins.attrValues pkgs.nerd-fonts);
+      ++ builtins.filter pkgs.lib.attrsets.isDerivation (
+        builtins.attrValues (
+          # Deprecated aliases: each warns on eval and duplicates a font.
+          removeAttrs pkgs.nerd-fonts [
+            "monaspace"
+            "open-dyslexic"
+          ]
+        )
+      );
 
     fontconfig = {
       antialias = true;
