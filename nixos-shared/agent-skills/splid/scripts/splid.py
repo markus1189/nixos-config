@@ -194,8 +194,8 @@ def cmd_add(a):
 def main():
     ap = argparse.ArgumentParser(description="Splid group: members, balance, list, show, add (dry run unless --yes). "
                                  "Members are named as in the group, case-insensitive.")
-    ap.add_argument("--group", default=os.environ.get("SPLID_GROUP"),
-                    help="group objectId (default: $SPLID_GROUP)")
+    ap.add_argument("--group", default=os.environ.get("SPLID_GROUP") or E.get("SPLID_GROUP_ID"),
+                    help=f"group objectId (default: $SPLID_GROUP, else SPLID_GROUP_ID in {ENV})")
     sub = ap.add_subparsers(required=True)
     sub.add_parser("members", help="member names of the group").set_defaults(fn=cmd_members)
     sub.add_parser("balance", help="net balance per member").set_defaults(fn=cmd_balance)
@@ -217,7 +217,7 @@ def main():
     p.set_defaults(fn=cmd_add)
     a = ap.parse_args()
     if not a.group:
-        sys.exit("no group: pass --group or set $SPLID_GROUP")
+        sys.exit(f"no group: pass --group, set $SPLID_GROUP or put SPLID_GROUP_ID in {ENV}")
     global GROUP
     GROUP = a.group
     load_members()
