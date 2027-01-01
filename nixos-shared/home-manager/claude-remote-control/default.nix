@@ -39,7 +39,10 @@ let
         | while read -r pid sid; do
             [[ $(ps -o ppid= -p "$pid" | tr -d ' ') == "$rc" ]] || continue
             d=$(idle_days "$sid") || continue
-            if (( d >= ${toString idleMaxDays} )); then kill -TERM "$pid" || true; fi
+            if (( d >= ${toString idleMaxDays} )); then
+              echo "stopping remote-control session $sid (pid $pid), idle $d days"
+              kill -TERM "$pid" || true
+            fi
           done
     '';
   };
