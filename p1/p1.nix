@@ -18,7 +18,7 @@
     interfaces.${config.my.wirelessInterface}.useDHCP = true;
     dhcpcd.denyInterfaces = [
       "veth*"
-      "docker*"
+      "podman*"
       "br-*"
     ];
   };

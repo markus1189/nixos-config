@@ -355,6 +355,8 @@
     podman = {
       enable = true;
     };
+    # The default follows stateVersion, and p1's 20.09 would bring docker back.
+    oci-containers.backend = "podman";
   };
 
   programs = {
