@@ -60,7 +60,10 @@ SLASH = re.compile(
     r"<command-name>(.*?)</command-name>.*?<command-args>(.*?)</command-args>",
     re.S,
 )
+BARE_SLASH = re.compile(r"<command-name>(.*?)</command-name>")
 PASTE = re.compile(r"<pasted_content[^>]*>.*?(</pasted_content>|$)", re.S)
+REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.S)
+INTERRUPTED = "[Request interrupted"
 MARGINAL = "My annotations on your last message, from marginal"
 FILLER = re.compile(
     r"^(I've now|I have now|I now|Now I|Ich habe jetzt|Jetzt|Gern"
@@ -143,7 +146,8 @@ def oneline(s):
 
 
 def prompt_text(raw):
-    """What the user typed, or None for injected context and setup commands."""
+    """What the user typed, or None for injected context and setup commands,
+    guessed from the text."""
     txt = raw.strip()
     if m := SLASH.search(txt):
         txt = f"{m[1]} {m[2]}".strip()
@@ -154,6 +158,32 @@ def prompt_text(raw):
     if txt.startswith(MARGINAL):
         return "[marginal annotations]"
     return oneline(PASTE.sub("[paste] ", txt))
+
+
+def typed_prompt(raw, image):
+    """A record Claude Code marked as typed, as the digest shows it."""
+    txt = raw.strip()
+    if m := SLASH.search(txt) or BARE_SLASH.search(txt):
+        txt = " ".join(filter(None, m.groups()))
+    txt = oneline(PASTE.sub("[paste] ", REMINDER.sub("", txt)))
+    return txt or ("[image]" if image else None)
+
+
+def prompt_of(raw, kind, image, marked):
+    """What the user typed, or None. Claude Code marks a typed record with
+    origin.kind "human"; up to a transcript's first one (older versions
+    and some phone sessions write none) the text decides. Measured
+    2027-01-02 on p1g8's 2292 transcripts with the mark: the text alone
+    counted 204 teammate messages and 388 interrupt markers as prompts and
+    missed 294 skill calls without arguments, 58 prompts opening with a
+    paste and 26 images, which dropped 40 sessions."""
+    if not marked or kind == "plugin":
+        return prompt_text(raw)
+    if kind == "human":
+        return typed_prompt(raw, image)
+    if kind is None and "<command-name>" in raw:  # built-ins like /goal
+        return prompt_text(raw)
+    return None
 
 
 def commit_dirs(cmd, cwd):
@@ -204,7 +234,7 @@ def parse(path):
             list((path.parent / path.stem / "subagents").glob("*.jsonl"))
         ),
     )
-    pending, calls = {}, {}
+    pending, calls, marked = {}, {}, False
     for r in records(path):
         t = r.get("type")
         if r.get("timestamp"):
@@ -270,8 +300,17 @@ def parse(path):
         if r.get("isMeta") or r.get("isCompactSummary"):
             continue
         if t == "user":
-            if (p := prompt_text(text_of(content))) is not None:
+            raw = text_of(content)
+            kind = (r.get("origin") or {}).get("kind")
+            marked |= kind == "human"
+            image = isinstance(content, list) and any(
+                isinstance(b, dict) and b.get("type") == "image"
+                for b in content
+            )
+            if (p := prompt_of(raw, kind, image, marked)) is not None:
                 s["prompts"].append(p)
+                s["last_kind"] = "user"
+            elif raw.startswith(INTERRUPTED):  # no prompt, but no reply
                 s["last_kind"] = "user"
         elif txt := text_of(content).strip():
             s["replies"].append(txt)
@@ -779,8 +818,9 @@ LEGEND = """<details><summary>How to read this</summary>
   prompt cache · output tokens · prompts typed · subagents · artifacts · git
   branch.
 - ▸ first prompt · ↳ first and last later prompt (acks like "next" left out;
-  `[paste]` = pasted text, `[marginal annotations]` = review notes sent from
-  Emacs) · ⎇ commit · ◈ artifact page published or Claude Doc created or edited
+  `[paste]` = pasted text, `[image]` = a prompt that was only an image,
+  `[marginal annotations]` = review notes sent from Emacs) · ⎇ commit · ◈
+  artifact page published or Claude Doc created or edited
   (new = first version made in this session; `vN` / `rev N` = its version after
   the session's last change; untitled `Claude Doc` = a doc from an earlier
   session) · ✎ files changed with Edit/Write (changes made through Bash are not

@@ -229,6 +229,53 @@ MARGINAL_PROMPT = (
 )
 
 
+HUMAN = dict(origin=dict(kind="human"))
+
+
+def test_typed_prompts_told_by_origin_once_a_transcript_has_it(tmp_path):
+    t = (
+        Transcript()
+        .user(0, "Another Claude session sent a message: old transcript")
+        .user(1, "<command-name>/mh:stuff-it</command-name>", **HUMAN)
+        .user(2, '<pasted_content id="x">log</pasted_content> why?', **HUMAN)
+        .user(3, [dict(type="image", source={})], **HUMAN)
+        .user(4, "<system-reminder>x</system-reminder>\n<stand> up", **HUMAN)
+        .user(5, "Another Claude session sent a message: <teammate-message>")
+        .user(
+            6,
+            "<command-name>/goal</command-name>"
+            "<command-args>ship it</command-args>",
+        )
+        .user(
+            7,
+            "<command-name>/model</command-name>"
+            "<command-args>fable</command-args>",
+        )
+        .user(8, MARGINAL_PROMPT, origin=dict(kind="plugin"))
+        .user(9, "2 agents stopped", origin=dict(kind="task-notification"))
+        .reply(10, "answer")
+        .user(11, "[Request interrupted by user]")
+    )
+    s = parsed(tmp_path, t)
+    assert s["prompts"] == [
+        "Another Claude session sent a message: old transcript",
+        "/mh:stuff-it",
+        "[paste] why?",
+        "[image]",
+        "<stand> up",
+        "/goal ship it",
+        "[marginal annotations]",
+    ]
+    assert sd.state(s) == ["open"]
+
+
+def test_session_of_one_skill_call_without_arguments_exists(tmp_path):
+    bare = "<command-name>/mh:update-claude-code</command-name>"
+    assert sd.parse(Transcript().user(0, bare).save(tmp_path / "a")) is None
+    s = parsed(tmp_path, Transcript().user(0, bare, **HUMAN).reply(1, "ok"))
+    assert s["prompts"] == ["/mh:update-claude-code"]
+
+
 def test_usage_counted_once_per_response_and_open_state(tmp_path):
     usage = dict(
         input_tokens=100, output_tokens=50, cache_read_input_tokens=900
