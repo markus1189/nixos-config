@@ -292,10 +292,11 @@ def test_usage_counted_once_per_response_and_open_state(tmp_path):
     t.user(2, "and then?")
     s = parsed(tmp_path, t)
     assert s["tokens"] == dict(
-        **{"in": 100, "out": 50, "cache_read": 900, "cache_write": 0}
+        **{"in": 100, "out": 50, "cache_read": 900, "cache_write": 0},
+        partial=1,
     )
     assert sd.state(s) == ["open"]
-    assert "in 1k (90% cached) · out 50" in sd.card(s)
+    assert "in ≥1k (90% cached) · out ≥50" in sd.card(s)
 
 
 def test_cost_state_wins_over_usage(tmp_path):
@@ -317,9 +318,30 @@ def test_cost_state_wins_over_usage(tmp_path):
             },
         )
     )
+    subagent(t.save(tmp_path / "projects"), input_tokens=1000)
     s = parsed(tmp_path, t)
     assert s["cost"] == 1.5 and s["tokens"]["cache_write"] == 4
-    assert "$1.50" in sd.card(s)
+    assert "$1.50" in sd.card(s) and "in 8 (38% cached) · out 2" in sd.card(s)
+
+
+def subagent(path, **usage):
+    """A subagent's transcript next to its session's, one reply in it."""
+    d = path.parent / path.stem / "subagents"
+    d.mkdir(parents=True)
+    message = dict(id="sub1", model="m2", usage=usage)
+    row = dict(type="assistant", isSidechain=True, message=message)
+    (d / "agent-a1.jsonl").write_text(json.dumps(row) + "\n")
+
+
+def test_subagent_replies_counted_where_no_total_is_recorded(tmp_path):
+    t = Transcript().user(0, "q").reply(1, "a")
+    subagent(t.save(tmp_path / "projects"), input_tokens=90, output_tokens=7)
+    s = parsed(tmp_path, t)
+    assert (s["tokens"]["in"], s["tokens"]["out"]) == (100, 12)
+    assert "in ≥100 (0% cached) · out ≥12 · 1 prompts · 1 subagents" in (
+        sd.card(s)
+    )
+    assert "in ≥100 (0% cached) · out ≥12" in sd.summary([s])
 
 
 def test_headless_only_from_bg_session(tmp_path):
@@ -357,7 +379,7 @@ def test_compaction_summary_is_no_prompt(tmp_path):
 def test_session_without_cost_record_shows_tokens_only(tmp_path):
     s = parsed(tmp_path, Transcript().user(0, "q").reply(1, "a"))
     assert s["cost"] is None and "$" not in sd.card(s)
-    assert "in 10 (0% cached) · out 5" in sd.card(s)
+    assert "in ≥10 (0% cached) · out ≥5" in sd.card(s)
     paid = dict(cost=5.0)
     assert sd.fmt_total([paid]) == "$5.00"
     assert sd.fmt_total([paid, s]) == "$5.00+"

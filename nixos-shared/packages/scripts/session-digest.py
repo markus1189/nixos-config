@@ -210,6 +210,7 @@ def unquoted(s):
 
 def parse(path):
     """What the digest shows about one session; None without a typed prompt."""
+    agents = sorted((path.parent / path.stem / "subagents").glob("*.jsonl"))
     s = dict(
         id=path.stem,
         title=None,
@@ -230,9 +231,7 @@ def parse(path):
         artifacts={},
         docs={},
         doc_urls={},
-        agents=len(
-            list((path.parent / path.stem / "subagents").glob("*.jsonl"))
-        ),
+        agents=len(agents),
     )
     pending, calls, marked = {}, {}, False
     for r in records(path):
@@ -317,6 +316,15 @@ def parse(path):
             s["last_kind"] = "assistant"
     if not s["ts"] or not s["prompts"]:
         return None
+    if not s["model_usage"]:
+        for agent in agents:
+            for r in records(agent):
+                msg = r.get("message") or {}
+                if r.get("type") == "assistant" and msg.get("usage"):
+                    s["usage"][msg.get("id")] = (
+                        msg.get("model"),
+                        msg["usage"],
+                    )
     resolve_docs(s)
     s["title"] = s["name"] or s["title"]
     s["ts"].sort()
@@ -420,17 +428,21 @@ def resolve_docs(s):
 
 
 def tokens(s):
-    # cost-state also counts side calls (titles, subagents); per-response
-    # usage is the fallback.
+    """Claude Code's own total, else the replies of the session and its
+    subagents added up. That sum misses side calls (titles, advisor) and is
+    marked partial; against the total of 241 sessions (p1g8, 2027-01-02) its
+    median was 0.78 of the input and 0.93 of the output, with subagents
+    0.92 and 0.79, never above 1. Without the subagents' files those were
+    0.35 and 0.22."""
     if s["model_usage"]:
         return {
             k: sum(u.get(f, 0) or 0 for u in s["model_usage"].values())
             for k, _, f in TOKEN_FIELDS
-        }
+        } | dict(partial=0)
     return {
         k: sum(u.get(f, 0) or 0 for _, u in s["usage"].values())
         for k, f, _ in TOKEN_FIELDS
-    }
+    } | dict(partial=1)
 
 
 def project(cwd):
@@ -647,12 +659,14 @@ def fmt_tok(n):
 
 
 def fmt_tokens(t):
+    """`≥` before a sum that holds a partial count."""
     n_in = t["in"] + t["cache_read"] + t["cache_write"]
     if not n_in:
         return "no tokens"
     cached = t["cache_read"] / n_in
+    ge = "≥" if t["partial"] else ""
     out = fmt_tok(t["out"])
-    return f"in {fmt_tok(n_in)} ({cached:.0%} cached) · out {out}"
+    return f"in {ge}{fmt_tok(n_in)} ({cached:.0%} cached) · out {ge}{out}"
 
 
 def fmt_cost(s):
@@ -815,8 +829,9 @@ LEGEND = """<details><summary>How to read this</summary>
   over 5 min left out) · cost as Claude Code recorded it, subagents included
   (left out when the transcript has no cost record; in a total, `+` = some
   session has none, `$?` = none has) · input tokens and the share read from
-  prompt cache · output tokens · prompts typed · subagents · artifacts · git
-  branch.
+  prompt cache · output tokens (`≥` = no total recorded, as while a session
+  runs: its replies and its subagents' added up, which misses side calls
+  and is 10-20% low) · prompts typed · subagents · artifacts · git branch.
 - ▸ first prompt · ↳ first and last later prompt (acks like "next" left out;
   `[paste]` = pasted text, `[image]` = a prompt that was only an image,
   `[marginal annotations]` = review notes sent from Emacs) · ⎇ commit · ◈
