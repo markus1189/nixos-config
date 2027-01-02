@@ -66,7 +66,6 @@ emacs.pkgs.withPackages (
       envrc
       dogears
       dockerfile-mode
-      docker
       doom-themes
       eat
       elfeed

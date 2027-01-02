@@ -1375,10 +1375,6 @@ Point stays on the same-named entry if the target has one."
 (use-package log4j-mode
   :ensure t)
 
-(use-package docker
-  :ensure t
-  :commands docker)
-
 ;; https://writequit.org/articles/working-with-logs-in-emacs.html#dealing-with-large-files
 (use-package hl-anything
   :ensure t
