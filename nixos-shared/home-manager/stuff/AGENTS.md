@@ -99,7 +99,7 @@ The archive indexes itself — no database, no frontmatter required.
   to the tools below.
 - **`YYYY-MM/INDEX.md`** — per-month index: every doc grouped by day dir, with a title and
   heading outline derived from cmark-gfm.
-- **`.kb/series/<name>.md`** — cross-day index for any basename that recurs in ≥5 day dirs.
+- **`.kb/series/<name>.md`** — cross-day index for any basename that recurs in ≥5 day dirs (not `autogen-*`).
 
 All three are **generated** by `kb-index` — treat them as read-only (edits get overwritten).
 

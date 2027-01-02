@@ -150,6 +150,13 @@ def dated(f):
     return len(parts) >= 3 and MONTH_RE.match(parts[0]) is not None
 
 
+def autogen(f):
+    """Timer output (AGENTS.md: autogen/). Every day dir of every host has the
+    same few, so listed like notes they were half of "Recently updated"
+    (74 of 147 lines, 2027-01-02) and five series of tables nobody opened."""
+    return os.path.basename(f).startswith("autogen-")
+
+
 def main():
     locale.setlocale(locale.LC_ALL, "")
     os.chdir(os.environ.get("KB_ROOT") or os.path.expanduser("~/Stuff"))
@@ -162,7 +169,7 @@ def main():
         if dated(f) and not f.endswith("/README.md"):
             p = f.split("/")
             day_dirs[p[-1]].add(f"{p[0]}/{p[1]}")
-    series = sorted((b for b, ds in day_dirs.items() if len(ds) >= 5), key=locale.strxfrm)
+    series = sorted((b for b, ds in day_dirs.items() if len(ds) >= 5 and not autogen(b)), key=locale.strxfrm)
     is_series = set(series)
 
     months = sorted(e.name for e in os.scandir(".") if e.is_dir() and not e.name.startswith(".") and MONTH_RE.match(e.name))
@@ -179,7 +186,7 @@ def main():
                 out.append(f"\n## {day}\n\n")
                 prev = day
             out.append(f"- **[{rel}]({rel})** — {kb.title(f)}\n")
-            if os.path.basename(f) not in is_series:
+            if os.path.basename(f) not in is_series and not autogen(f):
                 out.append(kb.outline(f))
         write_if_changed(f"{m}/INDEX.md", "".join(out))
 
@@ -247,6 +254,11 @@ def main():
             o.append(f"- [{b[:-3]}](.kb/series/{b[:-3]}.md) — {n} occurrences\n")
     if recent:
         o.append("\n## Recently updated (last 7 days)\n\n")
+        timer = [f for f in recent if autogen(f)]
+        if timer:
+            dirs = len({os.path.dirname(f) for f in timer})
+            o.append(f"- `YYYY-MM/DD-<host>/autogen/` — timer-written digests ({len(timer)} recent files in {dirs} day dirs)\n")
+        recent = [f for f in recent if not autogen(f)]
         # Groups with >5 recent files collapse to one line at their first member.
         count = Counter(recent_key(f) for f in recent)
         emitted = set()
