@@ -86,7 +86,7 @@ def request(path, body=None, method=None):
         sys.exit(f"HTTP {x.code} on {path}: {x.read().decode()[:300]}")
 
 
-def find(cls):
+def find(cls, newest_page=False):
     rows, skip = [], 0
     while True:
         _, r = request("/functions/findObjects",
@@ -94,7 +94,7 @@ def find(cls):
         page = r["result"]["results"]
         rows += page
         skip += len(page)
-        if len(page) < 100:
+        if newest_page or len(page) < 100:
             return rows
 
 
@@ -180,15 +180,20 @@ def cmd_add(a):
                             "iso": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")},
         "group": {"__type": "Pointer", "className": "_User", "objectId": GROUP},
     }
-    before = balances(live_entries())
+    rows = find("Entry")
+    before = balances(latest(rows))
     if not a.yes:
         print(json.dumps({"dry_run": True, "would_post": summarize({**body, "objectId": None}),
                           "balance_before": before}, ensure_ascii=False))
         return
-    _, r = request("/classes/Entry", body)
+    try:
+        _, r = request("/classes/Entry", body)
+    except OSError as x:
+        sys.exit(f"no answer to the post ({x}): it may be booked. Check `list` before posting again")
     _, back = request(f"/classes/Entry/{r['objectId']}")
     print(json.dumps({"posted": summarize(back), "balance_before": before,
-                      "balance_after": balances(live_entries())}, ensure_ascii=False))
+                      # a full fetch takes 15 s at 1,850 rows; the new entry is on the first page
+                      "balance_after": balances(latest(rows + find("Entry", newest_page=True)))}, ensure_ascii=False))
 
 
 def main():
