@@ -16,9 +16,7 @@ SSH runs from Termux straight to this host's sshd. Background and evidence:
 - **E2E holds only because the phone pins this host's key** (`StrictHostKeyChecking yes` in the
   Termux config). Never tell the user to accept a host-key prompt or work around a
   "REMOTE HOST IDENTIFICATION HAS CHANGED" warning: stop and investigate.
-- **No SSH-terminating relays**: upterm (`server/sshstock.go:278/392` terminates and re-dials
-  SSH), tmate (same design), sshx (server ships the JS holding the key). Tailscale is excluded
-  by the user.
+- No workarounds without the user's word, except those under Trouble.
 - Open it only for this request, never longer than asked; a longer limit needs the user's word.
 
 ## Session
