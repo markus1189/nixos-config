@@ -7,6 +7,7 @@ Run: SESSION_DIGEST=path/to/session-digest.py pytest session-digest-test.py
 import importlib.util
 import json
 import os
+import shutil
 import subprocess
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -577,6 +578,83 @@ def test_write_day_only_on_change_and_never_creates_day_dirs(tmp_path):
     assert sd.write_day(stuff, "h", d, []) == "removed"
     assert not (day_dir / "autogen" / sd.FILE_NAME).exists()
     assert sd.write_day(stuff, "h", d, []) == "empty"
+
+
+def day_file(stuff, sessions):
+    """The digest of the sessions' day, its dir made; and that day."""
+    d = sessions[0]["start"].date()
+    day_dir = stuff / f"{d:%Y-%m}" / f"{d:%d}-h"
+    day_dir.mkdir(parents=True, exist_ok=True)
+    return day_dir / "autogen" / sd.FILE_NAME, d
+
+
+def fresh(projects):
+    """As the next hourly run sees it: git is asked again."""
+    sd.toplevel.cache_clear()
+    sd.branch_commits.cache_clear()
+    return loaded(projects)
+
+
+def test_commit_of_a_deleted_clone_stays_in_the_days_file(tmp_path, repo):
+    h = commit_at(repo, "b", "add b", 1)
+    git(repo, "push", "-q", "origin", "main")
+    projects, stuff = tmp_path / "projects", tmp_path / "stuff"
+    Transcript(cwd=str(tmp_path)).user(0, "go").bash(
+        1, f"cd {repo} && git commit -qm 'add b'", ""
+    ).save(projects)
+    sessions = fresh(projects)
+    target, d = day_file(stuff, sessions)
+    assert sd.write_day(stuff, "h", d, sessions) == "written"
+    assert f"- ⎇ `{h}` add b\n" in target.read_text()
+    shutil.rmtree(repo)
+    sessions = fresh(projects)
+    assert sessions[0]["commits"] == []
+    assert sd.write_day(stuff, "h", d, sessions) == "written"
+    out = target.read_text()
+    assert f"- ⎇ `{h}` add b (not found now)\n" in out
+    assert "**[unpushed]**" not in out.split("</details>")[1]
+    assert out.count("\n### ") == 1 and "**Quick** (" not in out
+    assert "1 commits" in out
+    assert sd.write_day(stuff, "h", d, fresh(projects)) == "unchanged"
+
+
+def test_commit_dropped_from_its_branch_is_not_carried(tmp_path, repo):
+    commit_at(repo, "b", "add b", 1)
+    projects, stuff = tmp_path / "projects", tmp_path / "stuff"
+    Transcript(cwd=str(repo)).user(0, "go").bash(
+        1, "git commit -qm 'add b'", ""
+    ).save(projects)
+    sessions = fresh(projects)
+    target, d = day_file(stuff, sessions)
+    sd.write_day(stuff, "h", d, sessions)
+    assert "- ⎇ " in target.read_text().split("</details>")[1]
+    git(repo, "reset", "-q", "--hard", "HEAD~1")  # the object stays
+    sd.write_day(stuff, "h", d, fresh(projects))
+    assert "- ⎇ " not in target.read_text().split("</details>")[1]
+
+
+def test_stored_commits_read_from_old_and_new_files():
+    sid = "981209c3-00a7-4fe8-919d-9c0b8f2285bc"
+    text = "\n".join([
+        "- ⎇ `hash` is the commit as on a branch today",
+        "- ⎇ `aaaaaaa` outside any card",
+        f"`{sid}` · `~/x` · 52m active · $10.07 · 16 prompts",
+        "",
+        "- ▸ check my bot",
+        "- ⎇ `ab1b097` Run the bot twice daily",
+        "- ⎇ `5c024cc` Bump checkout to v7 (+3 earlier)",
+        "- ⎇ `d14e3e28` emacs: show it (was `dc03eaf`) **[unpushed]**",
+        "- ⎇ `c79dab9` Flake Update (not found now)",
+        "- ⎇ 2 commit attempt(s) not found in git",
+    ])
+    assert sd.stored_commits(text) == {
+        sid: [
+            ("ab1b097", "Run the bot twice daily"),
+            ("5c024cc", "Bump checkout to v7"),
+            ("d14e3e28", "emacs: show it"),
+            ("c79dab9", "Flake Update"),
+        ]
+    }
 
 
 def test_resumed_session_rewrites_its_start_day():

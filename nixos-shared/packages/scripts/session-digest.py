@@ -79,6 +79,16 @@ CHDIR = re.compile(
     r"|\bgit\b[^|;&\n]*?\s-C\s+(?P<git>\S+)"
 )
 SCRATCH = re.compile(r"^/tmp/claude-\d+/|/\.claude/jobs/")
+NOT_FOUND = "(not found now)"
+# A written digest, read back: a card's line of facts opens with the session
+# ID, its commits follow. Files from before 2026-12-30 end a commit line
+# with "(+N earlier)".
+STORED_ID = re.compile(r"^`([0-9a-f-]{36})` · ")
+STORED_COMMIT = re.compile(r"^- ⎇ `([0-9a-f]{7,40})` (.*)$")
+STORED_TAIL = re.compile(
+    r"(?: \(was `[0-9a-f]+`\)| \*\*\[unpushed\]\*\*| \(\+\d+ earlier\)"
+    rf"| {re.escape(NOT_FOUND)})+$"
+)
 ARTIFACT_URL = "https://claude.ai/artifact/"
 PAGES = "mcp__claude-artifacts__"
 PUBLISH = {
@@ -503,6 +513,48 @@ def resolve_commits(s):
             add(next(has, "unknown repo"), h, subject)
 
 
+def stored_commits(text):
+    """Session ID -> [(hash, subject as printed)] of a written digest."""
+    out, sid = collections.defaultdict(list), None
+    for line in text.splitlines():
+        if m := STORED_ID.match(line):
+            sid = m[1]
+        elif sid and (m := STORED_COMMIT.match(line)):
+            out[sid].append((m[1], STORED_TAIL.sub("", m[2])))
+    return out
+
+
+def carry_commits(s, stored):
+    """Keep the commits the day's file listed that no repo of the session
+    has now: re-rendering 2026-12-10 on 2027-01-02 lost 6 pushed commits
+    whose scratch clone was deleted, and 2026-12-16 one made through
+    `git -C $R`. One that a repo still has, on no branch, was amended or
+    rebased away and stays dropped; so does one whose rebased copy is listed
+    now (same subject), which outlives the old object."""
+    tops = {toplevel(d) for c in s["commit_calls"] for d in c["dirs"]}
+    for h, subject in stored:
+        listed = any(
+            any(
+                x.startswith(h) or h.startswith(x)
+                for x in (c["hash"], c["was"] or c["hash"])
+            )
+            or md(c["subject"])[:60] == subject.rstrip("…")[:60]
+            for c in s["commits"]
+        )
+        if listed or any(git(top, "cat-file", "-t", h) for top in tops):
+            continue
+        s["commits"].append(
+            dict(
+                hash=h,
+                subject=subject,
+                repo=None,
+                was=None,
+                pushed=True,
+                carried=True,
+            )
+        )
+
+
 def logged(out, subject):
     """Hash before the subject in `git commit -q && git log --oneline -1`."""
     m = re.search(rf"^([0-9a-f]{{7,40}}) {re.escape(subject[:40])}", out, re.M)
@@ -679,6 +731,9 @@ def card(s, w=140):
         steer = [steer[0], f"… {len(steer) - 2} more …", steer[-1]]
     out += [f"  - ↳ {md(cut(p, w - 4))}" for p in steer]
     for c in s["commits"]:
+        if c.get("carried"):  # its subject is the printed one
+            out.append(f"- ⎇ `{c['hash']}` {c['subject']} {NOT_FOUND}")
+            continue
         line = f"- ⎇ `{c['hash']}` {md(cut(c['subject'], w - 11))}"
         if c["was"]:
             line += f" (was `{c['was']}`)"
@@ -733,7 +788,9 @@ LEGEND = """<details><summary>How to read this</summary>
   "Done."), left out when there is none.
 - ⎇ `hash` is the commit as on a branch today, `(was …)` when a rebase or amend
   changed it. Git markers reflect git when this file was generated, so they can
-  contradict what a reply said then.
+  contradict what a reply said then. `(not found now)` = git has it in none
+  of the session's repos (a scratch clone deleted since, a path the command
+  kept in a variable); the line is kept as this file last had it.
 - `project` = the working dir (`Stuff (day dir)`: a dated
   `~/Stuff/YYYY-MM/DD-host` dir); commits often land in another repo, so
   **Commits by repo** counts them where they landed. **Quick** = 1 typed
@@ -791,7 +848,7 @@ def rollups(sessions):
         row = f"| {md(p)} | {len(ss)} | {active} | {cost} | {commits} |"
         o.append(row)
     repos = collections.Counter(
-        c["repo"] for s in sessions for c in s["commits"]
+        c["repo"] for s in sessions for c in s["commits"] if c["repo"]
     )
     if repos:
         landed = " · ".join(f"{md(home(r))} {n}" for r, n in by_count(repos))
@@ -916,12 +973,17 @@ def write_day(stuff, host, d, sessions):
             target.unlink()
             return "removed"
         return "empty"
+    old = target.read_text() if target.exists() else None
+    if old:
+        stored = stored_commits(old)
+        for s in sessions:
+            carry_commits(s, stored.get(s["id"], []))
     text = render(
         sessions,
         f"Claude Code sessions {d:%Y-%m-%d %a} ({host})",
         by_day=False,
     )
-    if target.exists() and target.read_text() == text:
+    if old == text:
         return "unchanged"
     target.parent.mkdir(exist_ok=True)
     tmp = target.with_name(f".{FILE_NAME}.tmp")
