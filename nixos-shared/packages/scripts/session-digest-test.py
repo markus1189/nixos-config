@@ -306,28 +306,15 @@ def test_compaction_summary_is_no_prompt(tmp_path):
     assert s["prompts"] == ["q"] and sd.state(s) == []
 
 
-def test_missing_costs_priced_from_the_pool_and_totals_marked():
-    use = dict(input_tokens=1_000_000, output_tokens=0)
-    api_error = ("<synthetic>", dict(input_tokens=0, output_tokens=0))
-
-    def session(model, cost=None, agents=0):
-        mu = {model: dict(inputTokens=1_000_000, costUSD=cost)}
-        return dict(
-            cost=cost,
-            model_usage=mu if cost else None,
-            usage={"a": (model, use), "b": api_error},
-            agents=agents,
-        )
-
-    paid = [session("m", 5.0) for _ in range(8)]
-    plain, parent, alien = session("m"), session("m", agents=2), session("z")
-    sd.estimate_costs([*paid, plain, parent, alien])
-    assert plain["est"] == pytest.approx(5) and "est" not in alien
-    assert sd.fmt_total(paid[:1]) == "$5.00"
-    assert sd.fmt_total([paid[0], plain]) == "~$10.00"
-    assert sd.fmt_total([plain, parent]) == "~$10.00+"
-    assert sd.fmt_total([paid[0], alien]) == "$5.00+"
-    assert sd.fmt_total([alien]) == "$?"
+def test_session_without_cost_record_shows_tokens_only(tmp_path):
+    s = parsed(tmp_path, Transcript().user(0, "q").reply(1, "a"))
+    assert s["cost"] is None and "$" not in sd.card(s)
+    assert "in 10 (0% cached) · out 5" in sd.card(s)
+    paid = dict(cost=5.0)
+    assert sd.fmt_total([paid]) == "$5.00"
+    assert sd.fmt_total([paid, s]) == "$5.00+"
+    assert sd.fmt_total([s]) == "$?"
+    assert "**$?** (1 sessions without a cost record)" in sd.summary([s])
 
 
 def test_quiet_commit_resolved_from_log_line_and_unpushed(tmp_path, repo):

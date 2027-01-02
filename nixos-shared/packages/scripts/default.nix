@@ -1584,16 +1584,11 @@ rec {
 
   # Hourly by the session-digest user timer (../../home-manager/stuff); the suite is
   # checks.session-digest. git reads commit state, so it is pinned rather than taken from PATH.
-  sessionDigest =
-    writers.writePython3Bin "session-digest"
-      {
-        libraries = [ python3Packages.numpy ];
-      }
-      (
-        builtins.replaceStrings [ ''"@git@"'' ] [ ''"${git}/bin/git"'' ] (
-          builtins.readFile ./session-digest.py
-        )
-      );
+  sessionDigest = writers.writePython3Bin "session-digest" { } (
+    builtins.replaceStrings [ ''"@git@"'' ] [ ''"${git}/bin/git"'' ] (
+      builtins.readFile ./session-digest.py
+    )
+  );
 
   # Hourly on p1 by the calendar-today-<account> user timers (../../../p1/home.nix). gws is pinned
   # like git in session-digest: a user unit's PATH has neither.

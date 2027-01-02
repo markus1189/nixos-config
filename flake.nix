@@ -285,10 +285,7 @@
             pkgs.runCommand "session-digest-test"
               {
                 nativeBuildInputs = [
-                  (pkgs.python3.withPackages (ps: [
-                    ps.numpy
-                    ps.pytest
-                  ]))
+                  (pkgs.python3.withPackages (ps: [ ps.pytest ]))
                   pkgs.git
                 ];
               }

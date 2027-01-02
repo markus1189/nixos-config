@@ -19,8 +19,6 @@ import sys
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 
-import numpy as np
-
 # Replaced with a store path by the Nix build.
 GIT = "@git@"
 if GIT.startswith("@"):
@@ -33,7 +31,6 @@ IDLE = timedelta(
 ROLLUP_MIN = (
     5  # a day with fewer sessions gets no project/cost/recurring tables
 )
-PRICE_POOL = timedelta(days=30)  # transcripts that prices are fitted to
 ACK = re.compile(
     r"^(ok(ay)?|yes|ja|jo|y|next|weiter|go( on)?|approved?|continue|do it"
     r"|passt|lgtm|works"
@@ -527,49 +524,8 @@ def pushed(repo, h):
 # --- cost --------------------------------------------------------------------
 
 
-def estimate_costs(sessions):
-    """Price sessions without a cost record, with per-model rates fitted to
-    the sessions that have one."""
-    rows = collections.defaultdict(lambda: ([], []))
-    for s in sessions:
-        for model, u in (s["model_usage"] or {}).items():
-            if u.get("costUSD"):
-                rows[model][0].append(
-                    [u.get(f, 0) or 0 for _, _, f in TOKEN_FIELDS]
-                )
-                rows[model][1].append(u["costUSD"])
-    rates = {
-        m: np.linalg.lstsq(np.array(x, float), np.array(y), rcond=None)[0]
-        for m, (x, y) in rows.items()
-        if len(y) >= 8
-    }
-
-    def raw(s):
-        per = collections.defaultdict(lambda: np.zeros(4))
-        for model, u in s["usage"].values():
-            used = [u.get(f, 0) or 0 for _, f, _ in TOKEN_FIELDS]
-            if any(used):  # an API error is a reply by "<synthetic>"
-                per[model] += used
-        if per and all(m in rates for m in per):
-            return float(sum(rates[m] @ v for m, v in per.items()))
-        return None
-
-    # Per-response usage misses side calls (titles, advisor), so it prices
-    # low; the median ratio against known costs corrects that (measured
-    # 2026-11-24: 0.74, p10-p90 0.67-0.83).
-    ratios = [
-        r / s["cost"]
-        for s in sessions
-        if s["cost"] and not s["agents"] and (r := raw(s))
-    ]
-    scale = 1 / float(np.median(ratios)) if ratios else 1
-    for s in sessions:
-        if s["cost"] is None and (r := raw(s)) is not None:
-            s["est"] = r * scale
-
-
 def cost_of(s):
-    return s["cost"] if s["cost"] is not None else s.get("est") or 0
+    return s["cost"] or 0
 
 
 # --- render ------------------------------------------------------------------
@@ -609,22 +565,16 @@ def fmt_tokens(t):
 
 
 def fmt_cost(s):
-    if s["cost"] is not None:
-        return f"${s['cost']:.2f}"
-    if s.get("est") is not None:
-        return f"~${s['est']:.2f}" + (" + subagents" if s["agents"] else "")
-    return "$?"
+    """Empty without a cost record: the tokens next to it have to do."""
+    return f"${s['cost']:.2f}" if s["cost"] is not None else ""
 
 
 def fmt_total(ss):
-    """`~` if part of it is estimated, a trailing `+` if part is missing."""
-    unknown = [s for s in ss if s["cost"] is None]
-    unpriced = [s for s in unknown if s.get("est") is None]
-    if ss and len(unpriced) == len(ss):
+    """A trailing `+` if some session has no cost record, `$?` if none has."""
+    known = [s for s in ss if s["cost"] is not None]
+    if ss and not known:
         return "$?"
-    about = "~" if len(unknown) > len(unpriced) else ""
-    short = "+" if unpriced or any(s["agents"] for s in unknown) else ""
-    return f"{about}${total(ss, 'cost'):.2f}{short}"
+    return f"${total(ss, 'cost'):.2f}{'+' if len(known) < len(ss) else ''}"
 
 
 def sentences(text):
@@ -718,7 +668,7 @@ def card(s, w=140):
     out = [
         f"### {s['start']:%H:%M} · {md(s['project'])} · {tags}{md(title)}",
         "",
-        " · ".join(meta),
+        " · ".join(m for m in meta if m),
         "",
         f"- ▸ {md(cut(s['prompts'][0], w))}",
     ]
@@ -753,7 +703,8 @@ def quick(ss):
         name = md(cut(s["title"] or s["prompts"][0], 40))
         if s["project"] != "Stuff (day dir)":
             name += f" ({md(s['project'])})"
-        return f"{s['start']:%H:%M} {name} `{s['id'][:8]}` {fmt_cost(s)}"
+        one = f"{s['start']:%H:%M} {name} `{s['id'][:8]}` {fmt_cost(s)}"
+        return one.rstrip()
 
     items = " · ".join(one(s) for s in ss)
     return f"**Quick** (1 prompt, no output seen): {items}\n"
@@ -767,11 +718,11 @@ LEGEND = """<details><summary>How to read this</summary>
   with no reply (interrupted or still running). **[unpushed]** = one of its
   commits is on a local branch but no remote one.
 - The line under it: Claude Code session ID · working dir · active time (gaps
-  over 5 min left out) · cost (recorded costs include subagents; `~` =
-  estimated from tokens, give or take 40%; `+ subagents` = their share missing;
-  in a total, `+` = the cost of some session or subagent is missing; `$?` = no
-  price known) · input tokens and the share read from prompt cache · output
-  tokens · prompts typed · subagents · artifacts · git branch.
+  over 5 min left out) · cost as Claude Code recorded it, subagents included
+  (left out when the transcript has no cost record; in a total, `+` = some
+  session has none, `$?` = none has) · input tokens and the share read from
+  prompt cache · output tokens · prompts typed · subagents · artifacts · git
+  branch.
 - ▸ first prompt · ↳ first and last later prompt (acks like "next" left out;
   `[paste]` = pasted text, `[marginal annotations]` = review notes sent from
   Emacs) · ⎇ commit · ◈ artifact page published or Claude Doc created or edited
@@ -879,17 +830,13 @@ def rollups(sessions):
 
 
 def summary(sessions):
-    unknown = [s for s in sessions if s["cost"] is None]
-    est = sum(s.get("est") is not None for s in unknown)
-    unpriced = len(unknown) - est
-    notes = [f"{est} sessions estimated"] if est else []
-    notes += [f"{unpriced} unpriced"] if unpriced else []
+    unknown = sum(s["cost"] is None for s in sessions)
     tok = collections.Counter()
     for s in sessions:
         tok.update(s["tokens"])
     cost = f"**{fmt_total(sessions)}**"
-    if notes:
-        cost += f" ({', '.join(notes)})"
+    if unknown:
+        cost += f" ({unknown} sessions without a cost record)"
     return " · ".join([
         f"**{len(sessions)} sessions**",
         f"**{fmt_min(total(sessions, 'active'))} active**",
@@ -925,13 +872,12 @@ def render(sessions, heading, by_day):
 
 def load(projects, since):
     """Sessions in transcripts modified since `since` (one started then was
-    written since), priced; commits are resolved by pick()."""
+    written since); commits are resolved by pick()."""
     out = []
     for p in sorted(projects.glob("*/*.jsonl")):
         mtime = datetime.fromtimestamp(p.stat().st_mtime).astimezone()
         if mtime >= since and (s := parse(p)):
             out.append(s | dict(mtime=mtime))
-    estimate_costs(out)
     return out
 
 
@@ -1017,13 +963,14 @@ def main(argv=None):
     )
     a = ap.parse_args(argv)
     today = date.today()
-    pool = midnight(today) - PRICE_POOL
     if a.write:
         if not a.host:
             ap.error("--write needs --host")
-        sessions = load(a.projects, pool)
+        since = midnight(today - timedelta(days=1))
+        sessions = load(a.projects, since)
         days = days_to_write(sessions, today)
-        if midnight(min(days)) < pool:
+        # A resumed session's start day needs that day's other sessions too.
+        if midnight(min(days)) < since:
             sessions = load(a.projects, midnight(min(days)))
         for d in sorted(days):
             mine = pick(sessions, d, d)
@@ -1035,9 +982,7 @@ def main(argv=None):
         return
     first = today - timedelta(days=a.days - 1) if a.days else a.date or today
     last = today if a.days else first
-    sessions = pick(
-        load(a.projects, min(pool, midnight(first))), first, last
-    )
+    sessions = pick(load(a.projects, midnight(first)), first, last)
     heading = f"Claude Code sessions {first:%Y-%m-%d}" + (
         f" – {last:%Y-%m-%d}" if last != first else f" {first:%a}"
     )
