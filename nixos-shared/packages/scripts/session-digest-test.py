@@ -299,7 +299,7 @@ def test_usage_counted_once_per_response_and_open_state(tmp_path):
     assert "in ≥1k (90% cached) · out ≥50" in sd.card(s)
 
 
-def test_cost_state_wins_over_usage(tmp_path):
+def test_recorded_total_wins_over_usage(tmp_path):
     t = (
         Transcript()
         .user(0, "q")
@@ -320,8 +320,8 @@ def test_cost_state_wins_over_usage(tmp_path):
     )
     subagent(t.save(tmp_path / "projects"), input_tokens=1000)
     s = parsed(tmp_path, t)
-    assert s["cost"] == 1.5 and s["tokens"]["cache_write"] == 4
-    assert "$1.50" in sd.card(s) and "in 8 (38% cached) · out 2" in sd.card(s)
+    assert s["tokens"]["cache_write"] == 4
+    assert "$" not in sd.card(s) and "in 8 (38% cached) · out 2" in sd.card(s)
 
 
 def subagent(path, **usage):
@@ -376,15 +376,24 @@ def test_compaction_summary_is_no_prompt(tmp_path):
     assert s["prompts"] == ["q"] and sd.state(s) == []
 
 
-def test_session_without_cost_record_shows_tokens_only(tmp_path):
-    s = parsed(tmp_path, Transcript().user(0, "q").reply(1, "a"))
-    assert s["cost"] is None and "$" not in sd.card(s)
-    assert "in ≥10 (0% cached) · out ≥5" in sd.card(s)
-    paid = dict(cost=5.0)
-    assert sd.fmt_total([paid]) == "$5.00"
-    assert sd.fmt_total([paid, s]) == "$5.00+"
-    assert sd.fmt_total([s]) == "$?"
-    assert "**$?** (1 sessions without a cost record)" in sd.summary([s])
+def test_tables_rank_by_output_tokens(tmp_path):
+    projects = tmp_path / "projects"
+    for i, (cwd, out) in enumerate(
+        [("/a", 5), ("/b", 900), ("/a", 7), ("/c", 40), ("/b", 1)]
+    ):
+        Transcript(cwd=cwd).user(i, "same title").reply(
+            i, "a", dict(input_tokens=10, output_tokens=out)
+        ).user(i, "more").save(projects, f"{i}" * 8 + "-0-0-0-0")
+    out = sd.render(loaded(projects), "day", by_day=False)
+    rows = [x for x in out.splitlines() if x.startswith("| ")]
+    assert rows[1:4] == [
+        "| b | 2 | <1m | in ≥20 (0% cached) · out ≥901 | 0 |",
+        "| c | 1 | <1m | in ≥10 (0% cached) · out ≥40 | 0 |",
+        "| a | 2 | <1m | in ≥20 (0% cached) · out ≥12 | 0 |",
+    ]
+    assert rows[5] == "| same title | 5 | <1m | in ≥50 (0% cached) · out ≥953 |"
+    top = out.split("## Most output tokens\n\n")[1].splitlines()[0]
+    assert top.startswith("- in ≥10 (0% cached) · out ≥900 · ") and "$" not in out
 
 
 def test_quiet_commit_resolved_from_log_line_and_unpushed(tmp_path, repo):
@@ -624,7 +633,8 @@ def test_trivial_sessions_fold_into_quick_line(tmp_path):
         loaded(projects), "day", by_day=False
     )
     assert (
-        "**Quick** (1 prompt, no output seen): " in out and "`aaaaaaaa`" in out
+        "**Quick** (1 prompt, no output seen): " in out
+        and "`aaaaaaaa` out ≥5" in out
     )
     assert out.count("\n### ") == 1 and "✎ f.py" in out
 

@@ -29,7 +29,7 @@ IDLE = timedelta(
     minutes=5
 )  # longer gaps between records count as away, not working
 ROLLUP_MIN = (
-    5  # a day with fewer sessions gets no project/cost/recurring tables
+    5  # a day with fewer sessions gets no project/tokens/recurring tables
 )
 ACK = re.compile(
     r"^(ok(ay)?|yes|ja|jo|y|next|weiter|go( on)?|approved?|continue|do it"
@@ -217,7 +217,6 @@ def parse(path):
         name=None,
         cwd=None,
         branch=None,
-        cost=None,
         model_usage=None,
         headless=False,
         prompts=[],
@@ -243,7 +242,6 @@ def parse(path):
         elif t == "custom-title":
             s["name"] = r.get("customTitle") or s["name"]
         elif t == "cost-state":
-            s["cost"] = r.get("totalCostUSD", s["cost"])
             s["model_usage"] = r.get("modelUsage") or s["model_usage"]
         if t not in ("user", "assistant") or r.get("isSidechain"):
             continue
@@ -624,13 +622,6 @@ def pushed(repo, h):
     )
 
 
-# --- cost --------------------------------------------------------------------
-
-
-def cost_of(s):
-    return s["cost"] or 0
-
-
 # --- render ------------------------------------------------------------------
 
 
@@ -658,6 +649,10 @@ def fmt_tok(n):
     )
 
 
+def fmt_out(t):
+    return f"out {'≥' if t['partial'] else ''}{fmt_tok(t['out'])}"
+
+
 def fmt_tokens(t):
     """`≥` before a sum that holds a partial count."""
     n_in = t["in"] + t["cache_read"] + t["cache_write"]
@@ -665,21 +660,7 @@ def fmt_tokens(t):
         return "no tokens"
     cached = t["cache_read"] / n_in
     ge = "≥" if t["partial"] else ""
-    out = fmt_tok(t["out"])
-    return f"in {ge}{fmt_tok(n_in)} ({cached:.0%} cached) · out {ge}{out}"
-
-
-def fmt_cost(s):
-    """Empty without a cost record: the tokens next to it have to do."""
-    return f"${s['cost']:.2f}" if s["cost"] is not None else ""
-
-
-def fmt_total(ss):
-    """A trailing `+` if some session has no cost record, `$?` if none has."""
-    known = [s for s in ss if s["cost"] is not None]
-    if ss and not known:
-        return "$?"
-    return f"${total(ss, 'cost'):.2f}{'+' if len(known) < len(ss) else ''}"
+    return f"in {ge}{fmt_tok(n_in)} ({cached:.0%} cached) · {fmt_out(t)}"
 
 
 def sentences(text):
@@ -760,7 +741,6 @@ def card(s, w=140):
         f"`{s['id']}`",
         f"`{md(home(s['cwd'] or '?'))}`",
         f"{fmt_min(s['active'])} active",
-        fmt_cost(s),
         fmt_tokens(s["tokens"]),
         f"{len(s['prompts'])} prompts",
     ]
@@ -773,7 +753,7 @@ def card(s, w=140):
     out = [
         f"### {s['start']:%H:%M} · {md(s['project'])} · {tags}{md(title)}",
         "",
-        " · ".join(m for m in meta if m),
+        " · ".join(meta),
         "",
         f"- ▸ {md(cut(s['prompts'][0], w))}",
     ]
@@ -811,8 +791,8 @@ def quick(ss):
         name = md(cut(s["title"] or s["prompts"][0], 40))
         if s["project"] != "Stuff (day dir)":
             name += f" ({md(s['project'])})"
-        one = f"{s['start']:%H:%M} {name} `{s['id'][:8]}` {fmt_cost(s)}"
-        return one.rstrip()
+        weight = fmt_out(s["tokens"])
+        return f"{s['start']:%H:%M} {name} `{s['id'][:8]}` {weight}"
 
     items = " · ".join(one(s) for s in ss)
     return f"**Quick** (1 prompt, no output seen): {items}\n"
@@ -826,12 +806,11 @@ LEGEND = """<details><summary>How to read this</summary>
   with no reply (interrupted or still running). **[unpushed]** = one of its
   commits is on a local branch but no remote one.
 - The line under it: Claude Code session ID · working dir · active time (gaps
-  over 5 min left out) · cost as Claude Code recorded it, subagents included
-  (left out when the transcript has no cost record; in a total, `+` = some
-  session has none, `$?` = none has) · input tokens and the share read from
-  prompt cache · output tokens (`≥` = no total recorded, as while a session
-  runs: its replies and its subagents' added up, which misses side calls
-  and is 10-20% low) · prompts typed · subagents · artifacts · git branch.
+  over 5 min left out) · input tokens and the share read from prompt cache ·
+  output tokens, both as Claude Code totalled them, subagents included (`≥`
+  = no total recorded, as while a session runs: its replies and its
+  subagents' added up, which misses side calls and is 10-20% low) · prompts
+  typed · subagents · artifacts · git branch.
 - ▸ first prompt · ↳ first and last later prompt (acks like "next" left out;
   `[paste]` = pasted text, `[image]` = a prompt that was only an image,
   `[marginal annotations]` = review notes sent from Emacs) · ⎇ commit · ◈
@@ -862,17 +841,24 @@ LEGEND = """<details><summary>How to read this</summary>
 
 
 def total(ss, key):
-    """Sum over sessions: 'active', 'cost', or the length of a list field."""
-    if key == "cost":
-        return sum(cost_of(s) for s in ss)
+    """Sum over sessions: 'active', or the length of a list field."""
     if key == "active":
         return sum(s["active"] for s in ss)
     return sum(len(s[key]) for s in ss)
 
 
-def by_cost(group):
-    """Sort key for (name, sessions): costliest first, then by name."""
-    return -total(group[1], "cost"), group[0]
+def tokens_of(ss):
+    tok = collections.Counter()
+    for s in ss:
+        tok.update(s["tokens"])
+    return tok
+
+
+def by_output(group):
+    """Sort key for (name, sessions): most output tokens first, then by
+    name. Output is the one count that a long cached context doesn't
+    inflate."""
+    return -tokens_of(group[1])["out"], group[0]
 
 
 def by_count(counter):
@@ -891,16 +877,16 @@ def rollups(sessions):
     o = [
         "## By project",
         "",
-        "| project | sessions | active | cost | commits |",
-        "|---|--:|--:|--:|--:|",
+        "| project | sessions | active | tokens | commits |",
+        "|---|--:|--:|---|--:|",
     ]
     by = collections.defaultdict(list)
     for s in sessions:
         by[s["project"]].append(s)
-    for p, ss in sorted(by.items(), key=by_cost):
+    for p, ss in sorted(by.items(), key=by_output):
         active = fmt_min(total(ss, "active"))
-        cost, commits = fmt_total(ss), total(ss, "commits")
-        row = f"| {md(p)} | {len(ss)} | {active} | {cost} | {commits} |"
+        tok, commits = fmt_tokens(tokens_of(ss)), total(ss, "commits")
+        row = f"| {md(p)} | {len(ss)} | {active} | {tok} | {commits} |"
         o.append(row)
     repos = collections.Counter(
         c["repo"] for s in sessions for c in s["commits"] if c["repo"]
@@ -908,16 +894,16 @@ def rollups(sessions):
     if repos:
         landed = " · ".join(f"{md(home(r))} {n}" for r, n in by_count(repos))
         o += ["", f"**Commits by repo** (where they landed): {landed}"]
-    priced = sorted(
-        (s for s in sessions if cost_of(s)), key=lambda s: -cost_of(s)
+    heavy = sorted(
+        (s for s in sessions if s["tokens"]["out"]),
+        key=lambda s: -s["tokens"]["out"],
     )
-    if priced:
-        o += ["", "## Costliest", ""]
-    for s in priced[:5]:
-        per = cost_of(s) / max(len(s["prompts"]), 1)
+    if heavy:
+        o += ["", "## Most output tokens", ""]
+    for s in heavy[:5]:
         title = md(s["title"] or cut(s["prompts"][0], 60))
         o.append(
-            f"- {fmt_cost(s)} (${per:.2f}/prompt) · {s['start']:%m-%d %H:%M}"
+            f"- {fmt_tokens(s['tokens'])} · {s['start']:%m-%d %H:%M}"
             f" · {title} · `{s['id'][:8]}`"
         )
     tools = sum((s["tools"] for s in sessions), collections.Counter())
@@ -929,31 +915,24 @@ def rollups(sessions):
             runs[recurring_key(s)].append(s)
     recurring = sorted(
         ((t, ss) for t, ss in runs.items() if len(ss) >= 2),
-        key=by_cost,
+        key=by_output,
     )
     if recurring:
-        o += ["## Recurring", "", "| title | runs | active | cost |"]
-        o.append("|---|--:|--:|--:|")
+        o += ["## Recurring", "", "| title | runs | active | tokens |"]
+        o.append("|---|--:|--:|---|")
         for t, ss in recurring:
-            active, cost = fmt_min(total(ss, "active")), fmt_total(ss)
-            o.append(f"| {md(t)} | {len(ss)} | {active} | {cost} |")
+            active = fmt_min(total(ss, "active"))
+            tok = fmt_tokens(tokens_of(ss))
+            o.append(f"| {md(t)} | {len(ss)} | {active} | {tok} |")
         o.append("")
     return o
 
 
 def summary(sessions):
-    unknown = sum(s["cost"] is None for s in sessions)
-    tok = collections.Counter()
-    for s in sessions:
-        tok.update(s["tokens"])
-    cost = f"**{fmt_total(sessions)}**"
-    if unknown:
-        cost += f" ({unknown} sessions without a cost record)"
     return " · ".join([
         f"**{len(sessions)} sessions**",
         f"**{fmt_min(total(sessions, 'active'))} active**",
-        cost,
-        fmt_tokens(tok),
+        fmt_tokens(tokens_of(sessions)),
         f"{total(sessions, 'prompts')} prompts",
         f"{total(sessions, 'commits')} commits",
         f"{total(sessions, 'artifacts')} artifacts",
