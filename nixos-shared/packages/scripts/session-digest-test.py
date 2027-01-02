@@ -726,6 +726,46 @@ def test_stored_commits_read_from_old_and_new_files():
     }
 
 
+def test_main_writes_the_start_day_of_a_session_touched_since(
+    tmp_path, capsys
+):
+    projects, stuff = tmp_path / "projects", tmp_path / "stuff"
+    path = Transcript().user(0, "q").reply(1, "a").save(projects)
+    target, d = day_file(stuff, loaded(projects))
+    args = ["--projects", str(projects), "--stuff", str(stuff)]
+    write = ["--write", "--host", "h", *args]
+    with pytest.raises(SystemExit):
+        sd.main(["--write", *args])
+    capsys.readouterr()
+    sd.main(write)
+    assert f"{d}: written (1 sessions)" in capsys.readouterr().err
+    assert target.read_text().startswith("# Claude Code sessions 2026-11-20")
+    sd.main(write)
+    err = capsys.readouterr().err
+    assert f"{d}: unchanged (1 sessions)" in err
+    assert f"{date.today()}: no dir (0 sessions)" in err
+    sd.main(["--date", str(d), *args])
+    assert "**1 sessions**" in capsys.readouterr().out
+    before = (datetime.now() - timedelta(days=3)).timestamp()
+    os.utime(path, (before, before))
+    sd.main(write)
+    assert str(d) not in capsys.readouterr().err
+
+
+def test_session_running_past_midnight_stays_on_its_start_day(tmp_path):
+    local = T0.astimezone()
+    late = (23 * 60 + 50 - local.hour * 60 - local.minute) % 1440
+    projects = tmp_path / "projects"
+    Transcript().user(late, "q").reply(late + 4, "a").user(
+        late + 20, "more"
+    ).reply(late + 22, "b").save(projects)
+    s = sd.load(projects, T0)[0]
+    d, next_day = s["start"].date(), s["ts"][-1].date()
+    assert next_day == d + timedelta(days=1)
+    assert [len(sd.pick([s], x, x)) for x in (d, next_day)] == [1, 0]
+    assert s["active"] == 6  # the 16 minutes between the replies are away
+
+
 def test_resumed_session_rewrites_its_start_day():
     today = date(2026, 11, 24)
     old = dict(
